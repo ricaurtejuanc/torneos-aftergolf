@@ -30,12 +30,16 @@ export interface ProveedorPago {
 const bizumProvider: ProveedorPago = {
   metodo: "bizum",
   obtenerInstrucciones({ totalCents, bizumNumero, ubicacionConfirmacion }) {
-    const numero = bizumNumero ?? "633 88 10 27 4";
+    const numero = bizumNumero?.trim();
     const ubicacion = ubicacionConfirmacion ?? "tu área de usuario";
+    const importe = (totalCents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
     return {
       titulo: "Paga con Bizum",
       pasos: [
-        `Haz un Bizum de ${(totalCents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" })} al número ${numero}.`,
+        // Sin número configurado no se inventa uno: el organizador lo indica.
+        numero
+          ? `Haz un Bizum de ${importe} al número ${numero}.`
+          : `Haz un Bizum de ${importe} al número que te indique el organizador (escríbele desde Contacto si no lo tienes).`,
         "Indica tu nombre y el nombre del torneo en el concepto.",
         `Cuando lo hayas enviado, pulsa "Ya he pagado" en ${ubicacion}.`,
         "El organizador confirmará el ingreso y tu inscripción quedará en firme.",

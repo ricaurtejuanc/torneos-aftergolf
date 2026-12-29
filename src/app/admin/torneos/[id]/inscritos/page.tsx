@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listarInscritosDetallados } from "@/lib/data/inscripciones";
 import { listarListaEspera } from "@/lib/data/lista-espera";
 import { formatearPrecio, formatearFechaCorta } from "@/lib/format";
+import { ESTADO_PAGO_ADMIN } from "@/lib/pagos/estados";
 import { ExportarXlsButton } from "./exportar-xls-button";
 import { CancelarInscripcionButton } from "./cancelar-button";
 import { DarPlazaButton } from "./dar-plaza-button";
@@ -65,7 +66,7 @@ export default async function AdminInscritosPage({
         </div>
       ) : (
         <div className="card-ajag overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[860px] text-left text-sm">
             <thead>
               <tr className="border-b border-ajag-gris-100 text-xs uppercase tracking-wide text-ajag-gris-500">
                 <th className="px-4 py-3 font-medium">Nombre</th>
@@ -74,6 +75,7 @@ export default async function AdminInscritosPage({
                 <th className="px-4 py-3 font-medium">Socio</th>
                 <th className="px-4 py-3 font-medium">Precio</th>
                 <th className="px-4 py-3 font-medium">Estado</th>
+                <th className="px-4 py-3 font-medium">Pago</th>
                 <th className="px-4 py-3 font-medium">Email</th>
                 <th className="px-4 py-3 font-medium"></th>
               </tr>
@@ -92,6 +94,17 @@ export default async function AdminInscritosPage({
                     >
                       {etiquetaEstado[i.estado] ?? i.estado}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    {i.estadoPago && i.estado !== "cancelada" ? (
+                      <span
+                        className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${ESTADO_PAGO_ADMIN[i.estadoPago].clase}`}
+                      >
+                        {ESTADO_PAGO_ADMIN[i.estadoPago].texto}
+                      </span>
+                    ) : (
+                      <span className="text-ajag-gris-500">—</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-ajag-gris-500">{i.email ?? "—"}</td>
                   <td className="px-4 py-3 text-right">

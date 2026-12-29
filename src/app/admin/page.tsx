@@ -14,9 +14,11 @@ export default async function AdminDashboardPage() {
   const hace7dias = new Date(Date.now() - 7 * 86400000).toISOString();
 
   let queryTorneos = supabase.from("torneos").select("id", { count: "exact", head: true });
+  // torneos!inner: filtrar por torneos.organizador_id exige unir la tabla en
+  // el select; sin ella PostgREST rechaza el filtro y el contador salía vacío.
   let queryPagos = supabase
     .from("pedidos_pago")
-    .select("id", { count: "exact", head: true })
+    .select("id, torneos!inner(organizador_id)", { count: "exact", head: true })
     .in("estado", ["pendiente_confirmacion", "marcado_pagado"]);
 
   if (organizadorIdActual) {

@@ -3,86 +3,95 @@
 import { useTransition } from "react";
 import { confirmarPago, eliminarPedido, rechazarPago } from "./actions";
 import { formatearPrecio, formatearFechaCorta } from "@/lib/format";
+import { ESTADO_PAGO_ADMIN, esPagoAbierto } from "@/lib/pagos/estados";
 import type { EstadoPedidoPago } from "@/types/database";
 
 interface Inscripcion {
   id: string;
   es_socio: boolean;
   precio_cents: number;
-  torneos: { nombre: string } | null;
   jugadores: { nombre: string; apellidos: string; email: string | null } | null;
 }
 
-interface Pedido {
+export interface PedidoAdmin {
   id: string;
   estado: EstadoPedidoPago;
   total_cents: number;
   created_at: string;
   marcado_pagado_at: string | null;
+  confirmado_at: string | null;
   inscripciones: Inscripcion[];
 }
 
-const etiquetaEstado: Record<EstadoPedidoPago, { texto: string; clase: string }> = {
-  pendiente_confirmacion: { texto: "Pendiente", clase: "bg-ajag-gris-100 text-ajag-gris-500" },
-  marcado_pagado: { texto: "Marcado como pagado", clase: "bg-ajag-oro-500/20 text-ajag-oro-700" },
-  confirmado: { texto: "Confirmado", clase: "bg-ajag-verde-700 text-white" },
-  rechazado: { texto: "Rechazado", clase: "bg-ajag-rojo-600/10 text-ajag-rojo-600" },
-  cancelado: { texto: "Cancelado", clase: "bg-ajag-gris-100 text-ajag-gris-500" },
-};
-
-export function PedidoRow({ pedido }: { pedido: Pedido }) {
+export function PedidoRow({ pedido }: { pedido: PedidoAdmin }) {
   const [pending, startTransition] = useTransition();
-  const estado = etiquetaEstado[pedido.estado];
-  const accionable = pedido.estado === "marcado_pagado" || pedido.estado === "pendiente_confirmacion";
+  const estado = ESTADO_PAGO_ADMIN[pedido.estado];
+  const accionable = esPagoAbierto(pedido.estado);
+  // El jugador ya avisó de que pagó: es lo primero que tiene que mirar el
+  // organizador, así que se resalta.
+  const avisado = pedido.estado === "marcado_pagado";
+
+  const fechas = [
+    `Inscrito el ${formatearFechaCorta(pedido.created_at.slice(0, 10))}`,
+    pedido.marcado_pagado_at
+      ? `avisó del pago el ${formatearFechaCorta(pedido.marcado_pagado_at.slice(0, 10))}`
+      : null,
+    pedido.estado === "confirmado" && pedido.confirmado_at
+      ? `verificado el ${formatearFechaCorta(pedido.confirmado_at.slice(0, 10))}`
+      : null,
+  ].filter(Boolean);
 
   return (
-    <div className="card-ajag p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className={`card-ajag p-5 ${avisado ? "border-2 border-ajag-oro-500" : ""}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs text-ajag-gris-500">
-            Pedido del {formatearFechaCorta(pedido.created_at.slice(0, 10))}
-            {pedido.marcado_pagado_at
-              ? ` · marcado como pagado el ${formatearFechaCorta(pedido.marcado_pagado_at.slice(0, 10))}`
-              : ""}
-          </p>
+          <ul className="space-y-0.5 text-sm text-ajag-verde-900">
+            {pedido.inscripciones.map((insc) => (
+              <li key={insc.id} className="font-medium">
+                {insc.jugadores
+                  ? `${insc.jugadores.nombre} ${insc.jugadores.apellidos}`.trim()
+                  : "Jugador"}
+                {insc.es_socio ? (
+                  <span className="ml-1.5 rounded-full bg-ajag-verde-50 px-2 py-0.5 text-xs font-medium text-ajag-verde-700">
+                    socio
+                  </span>
+                ) : null}
+                {insc.jugadores?.email ? (
+                  <a
+                    href={`mailto:${insc.jugadores.email}`}
+                    className="ml-2 text-xs font-normal text-ajag-gris-500 hover:text-ajag-verde-700 hover:underline"
+                  >
+                    {insc.jugadores.email}
+                  </a>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-ajag-gris-500">{fechas.join(" · ")}</p>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-medium ${estado.clase}`}>
-          {estado.texto}
-        </span>
+        <div className="text-right">
+          <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${estado.clase}`}>
+            {estado.texto}
+          </span>
+          {accionable && estado.ayuda ? (
+            <p className="mt-1 max-w-56 text-xs text-ajag-gris-500">{estado.ayuda}</p>
+          ) : null}
+        </div>
       </div>
 
-      <ul className="mt-3 space-y-1 text-sm text-ajag-verde-900">
-        {pedido.inscripciones.map((insc) => (
-          <li key={insc.id} className="flex justify-between gap-4">
-            <span>
-              {insc.jugadores
-                ? `${insc.jugadores.nombre} ${insc.jugadores.apellidos}`.trim()
-                : "Jugador"}{" "}
-              — {insc.torneos?.nombre ?? "Torneo"}
-              {insc.es_socio ? (
-                <span className="ml-1.5 rounded-full bg-ajag-verde-50 px-2 py-0.5 text-xs font-medium text-ajag-verde-700">
-                  socio
-                </span>
-              ) : null}
-            </span>
-            <span className="text-ajag-gris-500">{formatearPrecio(insc.precio_cents)}</span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-3 flex items-center justify-between border-t border-ajag-gris-100 pt-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ajag-gris-100 pt-3">
         <span className="font-display text-lg font-semibold text-ajag-verde-900">
           {formatearPrecio(pedido.total_cents)}
         </span>
 
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {accionable ? (
             <>
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => {
-                  if (confirm("¿Cancelar este pedido? Quedará marcado como cancelado y liberará las plazas.")) {
+                  if (confirm("¿Cancelar esta inscripción? Quedará como cancelada y liberará la plaza.")) {
                     startTransition(() => rechazarPago(pedido.id));
                   }
                 }}
@@ -96,7 +105,7 @@ export function PedidoRow({ pedido }: { pedido: Pedido }) {
                 onClick={() => startTransition(() => confirmarPago(pedido.id))}
                 className="rounded-lg bg-ajag-verde-700 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-ajag-verde-600 disabled:opacity-50"
               >
-                Confirmar
+                {avisado ? "Confirmar pago recibido" : "Marcar como pagado"}
               </button>
             </>
           ) : null}
@@ -104,7 +113,7 @@ export function PedidoRow({ pedido }: { pedido: Pedido }) {
             type="button"
             disabled={pending}
             onClick={() => {
-              if (confirm("¿Eliminar este pedido y sus inscripciones? No se puede deshacer.")) {
+              if (confirm("¿Eliminar este pago y sus inscripciones? No se puede deshacer.")) {
                 startTransition(() => eliminarPedido(pedido.id));
               }
             }}

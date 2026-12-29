@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import type { InscritoDetallado } from "@/lib/data/inscripciones";
+import { ESTADO_PAGO_ADMIN } from "@/lib/pagos/estados";
 
 const etiquetaEstado: Record<string, string> = {
   pendiente_pago: "Pendiente de pago",
@@ -33,6 +34,7 @@ export function ExportarXlsButton({
         Socio: i.esSocio ? "Sí" : "No",
         "Precio (€)": (i.precioCents / 100).toFixed(2),
         Estado: etiquetaEstado[i.estado] ?? i.estado,
+        Pago: i.estadoPago ? ESTADO_PAGO_ADMIN[i.estadoPago].texto : "",
         "Fecha inscripción": new Date(i.createdAt).toLocaleString("es-ES"),
       }));
       const hoja = XLSX.utils.json_to_sheet(filas);
