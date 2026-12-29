@@ -118,10 +118,13 @@ export function ResultadosForm({
   filasIniciales,
   hayPremios,
   premiosAcumulables,
+  publicada,
 }: {
   torneoId: string;
   formatoPuntuacion: FormatoPuntuacion;
   filasIniciales: FilaResultado[];
+  /** La clasificación guardada está publicada (visible en la web). */
+  publicada: boolean;
   /** El torneo tiene premios de categoría en su cuadro de honor. */
   hayPremios: boolean;
   premiosAcumulables: boolean;
@@ -308,8 +311,21 @@ export function ResultadosForm({
     .sort((a, b) => ordenCategoriaClasificacion(a.categoria) - ordenCategoriaClasificacion(b.categoria));
   const hayVariasCategorias = grupos.length > 1;
 
+  // Viene del servidor: guardar o publicar revalida la página, así que tras
+  // cada acción refleja el estado real.
+  const estaPublicada = publicada;
+
   return (
     <form className="card-ajag flex flex-col gap-5 p-5">
+      <p
+        className={`w-fit rounded-full px-3 py-1 text-xs font-medium ${
+          estaPublicada ? "bg-ajag-verde-700 text-white" : "bg-ajag-gris-100 text-ajag-verde-900"
+        }`}
+      >
+        {estaPublicada
+          ? "Publicada: visible en la web. Puedes corregirla y publicar los cambios, o volver a borrador."
+          : "Borrador: no visible en la web hasta que la publiques."}
+      </p>
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
@@ -522,6 +538,24 @@ export function ResultadosForm({
         puntuación quedan sin posición.
       </p>
 
+      <label className="flex items-start gap-2 rounded-xl bg-ajag-verde-50 px-4 py-3 text-sm text-ajag-verde-900">
+        <input
+          type="checkbox"
+          name="avisar_participantes"
+          // Marcado solo la primera vez: al corregir y volver a publicar no
+          // se repite el aviso salvo que se marque a mano.
+          defaultChecked={!publicada}
+          className="mt-0.5 accent-ajag-verde-700"
+        />
+        <span>
+          <span className="font-medium">Avisar por email a los participantes</span>
+          <span className="block text-xs text-ajag-gris-500">
+            Al publicar, se envía un email a los inscritos confirmados con el enlace a la
+            clasificación.
+          </span>
+        </span>
+      </label>
+
       {hayPremios ? (
         <label className="flex items-start gap-2 rounded-xl bg-ajag-verde-50 px-4 py-3 text-sm text-ajag-verde-900">
           <input type="hidden" name="premios_opcion" value="1" />
@@ -555,6 +589,11 @@ export function ResultadosForm({
       {estadoPublicar.ok ? (
         <p className="text-sm text-ajag-verde-700">Clasificación publicada.</p>
       ) : null}
+      {estadoPublicar.aviso ? (
+        <p className={`text-sm ${estadoPublicar.aviso.ok ? "text-ajag-verde-700" : "text-ajag-rojo-600"}`}>
+          {estadoPublicar.aviso.mensaje}
+        </p>
+      ) : null}
 
       <div className="flex gap-3">
         <button
@@ -563,7 +602,7 @@ export function ResultadosForm({
           disabled={pendingBorrador || pendingPublicar}
           className="rounded-xl border border-ajag-verde-700 px-5 py-2.5 text-sm font-medium text-ajag-verde-700 transition hover:bg-ajag-verde-50 disabled:opacity-60"
         >
-          {pendingBorrador ? "Guardando..." : "Guardar borrador"}
+          {pendingBorrador ? "Guardando..." : estaPublicada ? "Volver a borrador" : "Guardar borrador"}
         </button>
         <button
           type="submit"
@@ -571,7 +610,7 @@ export function ResultadosForm({
           disabled={pendingBorrador || pendingPublicar}
           className="rounded-xl bg-ajag-verde-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-ajag-verde-600 disabled:opacity-60"
         >
-          {pendingPublicar ? "Publicando..." : "Publicar clasificación"}
+          {pendingPublicar ? "Publicando..." : estaPublicada ? "Publicar cambios" : "Publicar clasificación"}
         </button>
       </div>
     </form>

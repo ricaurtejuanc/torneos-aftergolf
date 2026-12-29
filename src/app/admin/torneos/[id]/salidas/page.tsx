@@ -129,7 +129,12 @@ export default async function AdminSalidasPage({
           </h1>
         </div>
         {salida ? (
-          <PublicarButton torneoId={id} salidaId={salida.id} estado={salida.estado} />
+          <PublicarButton
+            torneoId={id}
+            salidaId={salida.id}
+            estado={salida.estado}
+            yaPublicadoAntes={salida.publicado_at != null}
+          />
         ) : null}
       </div>
 
