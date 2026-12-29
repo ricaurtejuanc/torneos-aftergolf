@@ -10,11 +10,10 @@ export type GrupoClasificacionManual = {
 };
 
 /**
- * Clasificación general rellenada a mano en el admin, con un selector de
- * categoría cuando el torneo publica más de una — igual que al subir un
- * PDF/foto por categoría (`DocumentosCategoria`). Con una sola categoría
- * ("única" en la mayoría de torneos) no se muestra selector, para no añadir
- * ruido donde no hay nada que elegir.
+ * Clasificación general rellenada a mano en el admin, con una pestaña por
+ * categoría del torneo. Con una sola categoría ("única" en la mayoría de
+ * torneos) no se muestran pestañas, para no añadir ruido donde no hay nada
+ * que elegir.
  */
 export function ClasificacionManual({
   grupos,
@@ -30,27 +29,35 @@ export function ClasificacionManual({
     <div>
       {grupos.length > 1 ? (
         <div className="mb-4">
-          <label
-            htmlFor="categoria-clasificacion-manual"
-            className="mb-1 block text-xs font-medium uppercase tracking-wide text-ajag-gris-500"
-          >
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ajag-gris-500">
             Categoría
-          </label>
-          <select
-            id="categoria-clasificacion-manual"
-            value={activa}
-            onChange={(e) => setActiva(e.target.value as CategoriaClasificacionPdf)}
-            className="w-full rounded-xl border border-ajag-gris-200 bg-white px-3 py-2.5 text-sm font-medium text-ajag-verde-900 sm:w-auto"
-          >
+          </p>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Categoría">
             {grupos.map((g) => (
-              <option key={g.categoria} value={g.categoria}>
+              <button
+                key={g.categoria}
+                type="button"
+                role="tab"
+                aria-selected={g.categoria === grupo.categoria}
+                onClick={() => setActiva(g.categoria)}
+                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                  g.categoria === grupo.categoria
+                    ? "bg-ajag-verde-700 text-white"
+                    : "border border-ajag-gris-200 bg-white text-ajag-verde-900 hover:bg-ajag-verde-50"
+                }`}
+              >
                 {g.etiqueta}
-              </option>
+              </button>
             ))}
-          </select>
+          </div>
         </div>
       ) : null}
 
+      {grupo.resultados.length === 0 ? (
+        <div className="card-ajag p-6 text-sm text-ajag-gris-500">
+          No hay jugadores clasificados en esta categoría.
+        </div>
+      ) : (
       <div className="overflow-x-auto rounded-2xl border border-ajag-gris-100 bg-white">
         <table className="w-full text-left text-xs sm:text-sm">
           <thead className="border-b border-ajag-gris-100 text-[0.65rem] uppercase text-ajag-gris-500 sm:text-xs">
@@ -87,6 +94,7 @@ export function ClasificacionManual({
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }
