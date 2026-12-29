@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { marcarPedidoComoPagado } from "./actions";
+import { JuegaConEditor } from "./juega-con-editor";
 import { formatearPrecio, formatearFechaCorta } from "@/lib/format";
 import { obtenerProveedorPago } from "@/lib/pagos";
 import type { EstadoInscripcion, EstadoPedidoPago, MetodoPago } from "@/types/database";
@@ -11,6 +12,7 @@ interface InscripcionConTorneo {
   precio_cents: number;
   estado: EstadoInscripcion;
   nota_cancelacion: string | null;
+  juega_con_licencias: string[] | null;
   torneos: { nombre: string; slug: string; fecha: string } | null;
 }
 
@@ -34,9 +36,12 @@ const etiquetaEstado: Record<EstadoPedidoPago, { texto: string; clase: string }>
 export function PedidosList({
   pedidos,
   bizumNumero,
+  hoy,
 }: {
   pedidos: PedidoConDetalle[];
   bizumNumero: string;
+  /** YYYY-MM-DD: "Juego con…" solo en torneos que aún no se han jugado. */
+  hoy: string;
 }) {
   const [pending, startTransition] = useTransition();
 
@@ -86,6 +91,12 @@ export function PedidosList({
                     </span>
                     <span className="text-ajag-gris-500">{formatearPrecio(insc.precio_cents)}</span>
                   </div>
+                  {insc.estado !== "cancelada" && pedido.estado !== "cancelado" && (insc.torneos?.fecha ?? "") >= hoy ? (
+                    <JuegaConEditor
+                      inscripcionId={insc.id}
+                      licenciasIniciales={insc.juega_con_licencias ?? []}
+                    />
+                  ) : null}
                   {insc.estado === "cancelada" && insc.nota_cancelacion ? (
                     <div className="mt-2 rounded-lg bg-ajag-verde-50 px-3 py-2">
                       <p className="text-xs font-medium text-ajag-gris-500">Nota del organizador</p>
