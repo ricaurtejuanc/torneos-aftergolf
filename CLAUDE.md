@@ -229,7 +229,13 @@ hand-typed positions. Publishing the table also auto-fills the honor board
 the scores, respecting the category's handicap range, damas/caballeros in its name and the
 place in the prize name ("1er", "2da", "segunda"...), but only for prizes still empty —
 never over a winner the organizer chose. Per-hole prizes, Scratch in Stableford and Senior
-have no data and stay manual. Prizes are cumulative (one player can win several).
+have no data and stay manual. Whether one player may win several category prizes is the
+tournament's `premios_acumulables` option, a checkbox next to "Publicar clasificación";
+when off, a player who already won is skipped and the prize goes to the next one, in the
+order the categories were configured. `premios_auto_claves` lists the `premios_ganadores`
+keys the platform filled: republishing recomputes only those (so changing the option takes
+effect), and saving the honor-board form keeps a key automatic only if it still holds the
+suggested winner — any other value is the organizer's and is never touched again.
 
 A tournament's prize structure has two independent shapes in `torneos`: `premios` (an
 array of handicap-range categories, each with its own prize list) and `premios_hoyo`

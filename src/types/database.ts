@@ -189,6 +189,10 @@ export type Torneo = {
   premios: PremioCategoria[];
   premios_hoyo: PremioHoyo[];
   premios_ganadores: Record<string, string[]>;
+  /** Si un jugador puede ganar varios premios del cuadro de honor. */
+  premios_acumulables: boolean;
+  /** Claves de premios_ganadores que rellenó la plataforma (no el organizador). */
+  premios_auto_claves: string[];
   horarios_pdf_url: string | null;
   inscripcion_url_externa: string | null;
   gestion_whatsapp: boolean;

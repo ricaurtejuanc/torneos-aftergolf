@@ -31,7 +31,7 @@ export default async function AdminResultadosPage({
   const { data: torneo } = await supabase
     .from("torneos")
     .select(
-      "id, nombre, slug, liga_pool_id, formato_puntuacion, premios, premios_hoyo, premios_ganadores",
+      "id, nombre, slug, liga_pool_id, formato_puntuacion, premios, premios_hoyo, premios_ganadores, premios_acumulables, premios_auto_claves",
     )
     .eq("id", id)
     .maybeSingle();
@@ -85,6 +85,14 @@ export default async function AdminResultadosPage({
     }
   }
 
+  // Ganadores que eligió el organizador a mano: los que rellenó la
+  // plataforma (premios_auto_claves) se vuelven a calcular con la opción
+  // de premios acumulables vigente.
+  const autoClaves = new Set(torneo.premios_auto_claves ?? []);
+  const ganadoresManuales = Object.fromEntries(
+    Object.entries(torneo.premios_ganadores).filter(([clave]) => !autoClaves.has(clave)),
+  );
+
   return (
     <div>
       <div className="mb-6">
@@ -116,6 +124,8 @@ export default async function AdminResultadosPage({
             confirmados={confirmados}
             documentoFilasExtraidas={documentoFilasExtraidas}
             resultados={resultados ?? []}
+            hayPremios={torneo.premios.length > 0}
+            premiosAcumulables={torneo.premios_acumulables}
             categorias={torneo.premios
               .filter((c) => !c.categoria_unica)
               .map((c) => ({
@@ -131,12 +141,13 @@ export default async function AdminResultadosPage({
         torneoId={id}
         premios={torneo.premios}
         premiosHoyo={torneo.premios_hoyo}
-        ganadoresIniciales={torneo.premios_ganadores}
+        ganadoresIniciales={ganadoresManuales}
         confirmados={confirmados}
         sugeridos={sugerirGanadores({
           premios: torneo.premios,
           stableford: torneo.formato_puntuacion === "stableford",
-          actuales: torneo.premios_ganadores,
+          actuales: ganadoresManuales,
+          acumulables: torneo.premios_acumulables,
           // Con clasificación guardada, por puntos/golpes; si solo hay un
           // PDF/foto subido, por el puesto que se leyó de él.
           participantes:
@@ -237,6 +248,8 @@ function TablaResultados({
   documentoFilasExtraidas,
   resultados,
   categorias,
+  hayPremios,
+  premiosAcumulables,
 }: {
   torneoId: string;
   formatoPuntuacion: FormatoPuntuacion;
@@ -244,6 +257,8 @@ function TablaResultados({
   documentoFilasExtraidas: FilaExtraidaPdf[];
   resultados: Resultado[];
   categorias: CategoriaClasificacion[];
+  hayPremios: boolean;
+  premiosAcumulables: boolean;
 }) {
   let filasIniciales: FilaResultado[];
 
@@ -294,6 +309,8 @@ function TablaResultados({
       torneoId={torneoId}
       formatoPuntuacion={formatoPuntuacion}
       filasIniciales={filasIniciales}
+      hayPremios={hayPremios}
+      premiosAcumulables={premiosAcumulables}
     />
   );
 }

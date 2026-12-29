@@ -147,6 +147,17 @@ export function GanadoresPremiosForm({
       ) : null}
 
       <input type="hidden" name="ganadores" value={JSON.stringify(ganadores)} />
+      <input
+        type="hidden"
+        name="auto_claves"
+        value={JSON.stringify(
+          Object.keys(sugeridos).filter(
+            (clave) =>
+              JSON.stringify((ganadores[clave] ?? []).filter((n) => n.trim())) ===
+              JSON.stringify(sugeridos[clave]),
+          ),
+        )}
+      />
       <input type="hidden" name="premios" value={JSON.stringify(premiosState)} />
       <input type="hidden" name="premios_hoyo" value={JSON.stringify(premiosHoyoState)} />
 

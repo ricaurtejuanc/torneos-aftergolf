@@ -116,10 +116,15 @@ export function ResultadosForm({
   torneoId,
   formatoPuntuacion,
   filasIniciales,
+  hayPremios,
+  premiosAcumulables,
 }: {
   torneoId: string;
   formatoPuntuacion: FormatoPuntuacion;
   filasIniciales: FilaResultado[];
+  /** El torneo tiene premios de categoría en su cuadro de honor. */
+  hayPremios: boolean;
+  premiosAcumulables: boolean;
 }) {
   const [filas, setFilas] = useState<FilaResultado[]>(
     filasIniciales.length > 0 ? filasIniciales : [filaVacia()],
@@ -516,6 +521,27 @@ export function ResultadosForm({
         {columnaPrincipal === "puntos" ? "más bajo" : "más alto"}; los retirados, no presentados o sin
         puntuación quedan sin posición.
       </p>
+
+      {hayPremios ? (
+        <label className="flex items-start gap-2 rounded-xl bg-ajag-verde-50 px-4 py-3 text-sm text-ajag-verde-900">
+          <input type="hidden" name="premios_opcion" value="1" />
+          <input
+            type="checkbox"
+            name="premios_acumulables"
+            defaultChecked={premiosAcumulables}
+            className="mt-0.5 accent-ajag-verde-700"
+          />
+          <span>
+            <span className="font-medium">Premios acumulables</span>
+            <span className="block text-xs text-ajag-gris-500">
+              Marcado, un jugador puede ganar varios premios del cuadro de honor. Desmarcado, solo
+              uno: el siguiente premio pasa al siguiente clasificado, en el orden en que están las
+              categorías del torneo. Se aplica al publicar; los ganadores que elijas a mano no se
+              tocan.
+            </span>
+          </span>
+        </label>
+      ) : null}
 
       {estadoBorrador.error ? (
         <p className="text-sm text-ajag-rojo-600">{estadoBorrador.error}</p>

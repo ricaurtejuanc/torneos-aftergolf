@@ -87,7 +87,7 @@ export async function guardarResultados(
 
   const { data: torneo } = await supabase
     .from("torneos")
-    .select("id, liga_pool_id, slug, formato_puntuacion, premios, premios_ganadores")
+    .select("id, liga_pool_id, slug, formato_puntuacion, premios, premios_ganadores, premios_acumulables, premios_auto_claves")
     .eq("id", torneoId)
     .maybeSingle();
   if (!torneo) return { ok: false, error: "Torneo no encontrado." };
@@ -133,28 +133,45 @@ export async function guardarResultados(
     if (error) return { ok: false, error: error.message };
   }
 
+  // Opción "Premios acumulables" de la clasificación (solo viene si el
+  // torneo tiene premios de categoría).
+  const premiosAcumulables =
+    formData.get("premios_opcion") === "1"
+      ? formData.get("premios_acumulables") === "on"
+      : torneo.premios_acumulables;
+
   // Al publicar la clasificación, el cuadro de honor se rellena solo con los
-  // ganadores que se deducen de ella (categorías por hándicap, damas...),
-  // sin pisar los que el organizador ya eligió. Los premios por hoyo quedan
-  // para elegirlos a mano.
+  // ganadores que se deducen de ella (categorías por hándicap, damas...).
+  // Los que rellenó la plataforma antes (premios_auto_claves) se recalculan
+  // con la opción vigente; los que eligió el organizador a mano no se tocan.
+  // Los premios por hoyo quedan para elegirlos a mano.
   if (publicar && torneo.premios.length > 0) {
+    const autoAnteriores = new Set(torneo.premios_auto_claves ?? []);
+    const manuales = Object.fromEntries(
+      Object.entries(torneo.premios_ganadores).filter(([clave]) => !autoAnteriores.has(clave)),
+    );
     const confirmados = await obtenerInscritosConfirmadosParaResultados(torneoId);
     const sugeridos = sugerirGanadores({
       premios: torneo.premios,
       stableford: torneo.formato_puntuacion === "stableford",
-      actuales: torneo.premios_ganadores,
+      actuales: manuales,
+      acumulables: premiosAcumulables,
       participantes: participantesDesdeClasificacion(
         filas,
         confirmados,
         torneo.formato_puntuacion === "stableford",
       ),
     });
-    if (Object.keys(sugeridos).length > 0) {
-      await supabase
-        .from("torneos")
-        .update({ premios_ganadores: { ...torneo.premios_ganadores, ...sugeridos } })
-        .eq("id", torneoId);
-    }
+    await supabase
+      .from("torneos")
+      .update({
+        premios_acumulables: premiosAcumulables,
+        premios_ganadores: { ...manuales, ...sugeridos },
+        premios_auto_claves: Object.keys(sugeridos),
+      })
+      .eq("id", torneoId);
+  } else if (premiosAcumulables !== torneo.premios_acumulables) {
+    await supabase.from("torneos").update({ premios_acumulables: premiosAcumulables }).eq("id", torneoId);
   }
 
   if (publicar) {
@@ -276,11 +293,28 @@ export async function actualizarGanadoresPremios(
   const ganadores = leerGanadores(formData);
   const premios = leerPremiosDesdeFormData(formData);
   const premiosHoyo = leerPremiosHoyoDesdeFormData(formData);
+  // Premios que siguen con el ganador que propuso la plataforma: se quedan
+  // como automáticos (se recalculan al volver a publicar); los que el
+  // organizador cambió pasan a ser suyos y no se tocan más.
+  let autoClaves: string[] = [];
+  try {
+    const crudo = JSON.parse(String(formData.get("auto_claves") ?? "[]"));
+    if (Array.isArray(crudo)) {
+      autoClaves = crudo.map(String).filter((clave) => clave in ganadores);
+    }
+  } catch {
+    autoClaves = [];
+  }
 
   const supabase = await createClient();
   const { data: torneo, error } = await supabase
     .from("torneos")
-    .update({ premios_ganadores: ganadores, premios, premios_hoyo: premiosHoyo })
+    .update({
+      premios_ganadores: ganadores,
+      premios,
+      premios_hoyo: premiosHoyo,
+      premios_auto_claves: autoClaves,
+    })
     .eq("id", torneoId)
     .select("slug")
     .single();
