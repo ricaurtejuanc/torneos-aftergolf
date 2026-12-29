@@ -5,11 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAdmin } from "@/lib/auth";
 import { obtenerOrganizadorIdActual } from "@/lib/data/organizador";
 import { promoverDeListaEspera, promoverSiguienteAutomatico } from "@/lib/data/lista-espera";
+import { avisarInscripcionesCanceladas, limpiarNotaCancelacion } from "@/lib/data/cancelaciones";
 
 // Marca la inscripción como cancelada (no la borra): el jugador avisó que
 // no puede ir. torneos_cupo excluye "cancelada" del recuento, así que la
 // plaza queda libre automáticamente sin tocar nada más.
-export async function cancelarInscripcion(inscripcionId: string) {
+export async function cancelarInscripcion(inscripcionId: string, notaOrganizador?: string) {
   const admin = await getUsuarioAdmin();
   if (!admin) return;
 
@@ -33,7 +34,12 @@ export async function cancelarInscripcion(inscripcionId: string) {
     return;
   }
 
-  await supabase.from("inscripciones").update({ estado: "cancelada" }).eq("id", inscripcionId);
+  const nota = limpiarNotaCancelacion(notaOrganizador);
+  await supabase
+    .from("inscripciones")
+    .update({ estado: "cancelada", nota_cancelacion: nota })
+    .eq("id", inscripcionId);
+  await avisarInscripcionesCanceladas(supabase, [inscripcionId], nota);
   await promoverSiguienteAutomatico(supabase, inscripcion.torneo_id);
 
   revalidatePath(`/admin/torneos/${inscripcion.torneo_id}/inscritos`);

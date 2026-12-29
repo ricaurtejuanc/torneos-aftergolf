@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import { confirmarPago, eliminarPedido, rechazarPago } from "./actions";
 import { formatearPrecio, formatearFechaCorta } from "@/lib/format";
 import { ESTADO_PAGO_ADMIN, esPagoAbierto } from "@/lib/pagos/estados";
+import { CancelarConNota } from "@/components/admin/cancelar-con-nota";
 import type { EstadoPedidoPago } from "@/types/database";
 
 interface Inscripcion {
@@ -87,18 +88,11 @@ export function PedidoRow({ pedido }: { pedido: PedidoAdmin }) {
         <div className="flex flex-wrap gap-1.5">
           {accionable ? (
             <>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  if (confirm("¿Cancelar esta inscripción? Quedará como cancelada y liberará la plaza.")) {
-                    startTransition(() => rechazarPago(pedido.id));
-                  }
-                }}
-                className="rounded-lg border border-ajag-rojo-600 px-2.5 py-1 text-xs font-medium text-ajag-rojo-600 transition hover:bg-ajag-rojo-600/10 disabled:opacity-50"
-              >
-                Cancelar
-              </button>
+              <CancelarConNota
+                onCancelar={(nota) => rechazarPago(pedido.id, nota)}
+                aviso="La inscripción quedará cancelada, se liberará la plaza y el jugador recibirá un email con tu nota."
+                claseBoton="rounded-lg border border-ajag-rojo-600 px-2.5 py-1 text-xs font-medium text-ajag-rojo-600 transition hover:bg-ajag-rojo-600/10 disabled:opacity-50"
+              />
               <button
                 type="button"
                 disabled={pending}

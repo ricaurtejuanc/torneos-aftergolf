@@ -229,6 +229,8 @@ export type Inscripcion = {
   es_socio: boolean;
   precio_cents: number;
   estado: EstadoInscripcion;
+  /** Nota del organizador al cancelar, visible para el jugador. */
+  nota_cancelacion: string | null;
   created_at: string;
   updated_at: string;
 };

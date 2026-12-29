@@ -1,23 +1,14 @@
 "use client";
 
-import { useTransition } from "react";
 import { cancelarInscripcion } from "./actions";
+import { CancelarConNota } from "@/components/admin/cancelar-con-nota";
 
 export function CancelarInscripcionButton({ inscripcionId }: { inscripcionId: string }) {
-  const [pending, startTransition] = useTransition();
-
   return (
-    <button
-      type="button"
-      disabled={pending}
-      onClick={() => {
-        if (confirm("¿Cancelar la inscripción de este jugador? Liberará su plaza.")) {
-          startTransition(() => cancelarInscripcion(inscripcionId));
-        }
-      }}
-      className="rounded-full px-3 py-1 text-xs font-medium text-ajag-gris-500 transition hover:bg-ajag-rojo-600/10 hover:text-ajag-rojo-600 disabled:opacity-50"
-    >
-      Cancelar
-    </button>
+    <CancelarConNota
+      onCancelar={(nota) => cancelarInscripcion(inscripcionId, nota)}
+      aviso="Se liberará su plaza y el jugador recibirá un email con tu nota."
+      claseBoton="rounded-full px-3 py-1 text-xs font-medium text-ajag-gris-500 transition hover:bg-ajag-rojo-600/10 hover:text-ajag-rojo-600 disabled:opacity-50"
+    />
   );
 }

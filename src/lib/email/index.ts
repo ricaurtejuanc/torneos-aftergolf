@@ -222,6 +222,40 @@ export async function enviarEmailPlazaLiberada(args: {
   );
 }
 
+export async function enviarEmailInscripcionCancelada(args: {
+  destinatario: string;
+  nombre: string;
+  torneoNombre: string;
+  torneoFecha: string;
+  nota: string | null;
+  organizador?: OrganizadorEmailInfo | null;
+}) {
+  const nota = args.nota?.trim()
+    ? `
+      <div style="margin: 16px 0; padding: 12px 16px; background: #f3f6f3; border-radius: 10px;">
+        <p style="margin: 0 0 4px; color: #6b7a6f; font-size: 12px;">Nota del organizador</p>
+        <p style="margin: 0; color: #1f4d33; font-size: 14px; line-height: 1.5; white-space: pre-line;">${escapeHtml(args.nota.trim())}</p>
+      </div>`
+    : "";
+  const html = envoltorio(
+    "Tu inscripción ha sido cancelada",
+    `
+      <p style="color: #1f4d33; font-size: 14px; line-height: 1.5;">Hola ${escapeHtml(args.nombre)},</p>
+      <p style="color: #1f4d33; font-size: 14px; line-height: 1.5;">
+        El organizador ha cancelado tu inscripción en <strong>${escapeHtml(args.torneoNombre)}</strong>
+        (${formatearFecha(args.torneoFecha)}).
+      </p>
+      ${nota}
+      <p style="color: #6b7a6f; font-size: 13px; line-height: 1.5;">
+        Si tienes dudas, responde a este email o escríbenos desde la página de contacto de la web.
+      </p>
+    `,
+    args.organizador,
+  );
+
+  return await enviar(args.destinatario, `Inscripción cancelada: ${args.torneoNombre}`, html, args.organizador);
+}
+
 export async function enviarEmailNuevaConsulta(args: {
   nombre: string;
   email: string;
