@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { EstadoInscripcion, SexoJugador } from "@/types/database";
+import type { EstadoInscripcion, EstadoPedidoPago, SexoJugador } from "@/types/database";
 
 export type InscritoDetallado = {
   inscripcionId: string;
@@ -12,6 +12,8 @@ export type InscritoDetallado = {
   esSocio: boolean;
   precioCents: number;
   estado: EstadoInscripcion;
+  /** Estado del pago asociado (null si no hay pedido: invitados antiguos, importaciones...). */
+  estadoPago: EstadoPedidoPago | null;
   createdAt: string;
 };
 
@@ -24,6 +26,7 @@ interface InscripcionDetalladaRaw {
   precio_cents: number;
   estado: EstadoInscripcion;
   created_at: string;
+  pedidos_pago: { estado: EstadoPedidoPago } | null;
   jugadores: {
     nombre: string;
     apellidos: string;
@@ -47,7 +50,7 @@ export async function listarInscritosDetallados(torneoId: string): Promise<Inscr
   const { data } = await supabase
     .from("inscripciones")
     .select(
-      "id, sexo, licencia_federativa, handicap_snapshot, es_socio, precio_cents, estado, created_at, jugadores(nombre, apellidos, email, telefono, handicap, sexo, licencia_federativa)",
+      "id, sexo, licencia_federativa, handicap_snapshot, es_socio, precio_cents, estado, created_at, pedidos_pago(estado), jugadores(nombre, apellidos, email, telefono, handicap, sexo, licencia_federativa)",
     )
     .eq("torneo_id", torneoId)
     .not("estado", "in", "(carrito,en_lista_espera)")
@@ -68,6 +71,7 @@ export async function listarInscritosDetallados(torneoId: string): Promise<Inscr
       esSocio: insc.es_socio,
       precioCents: insc.precio_cents,
       estado: insc.estado,
+      estadoPago: insc.pedidos_pago?.estado ?? null,
       createdAt: insc.created_at,
     };
   });

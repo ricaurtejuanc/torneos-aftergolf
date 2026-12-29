@@ -55,19 +55,19 @@ export async function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden items-center gap-6 lg:flex">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-ajag-verde-900/80 transition hover:text-ajag-verde-700"
+              className="whitespace-nowrap text-sm font-medium text-ajag-verde-900/80 transition hover:text-ajag-verde-700"
             >
               {link.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           {user ? (
             <Link
               href="/carrito"

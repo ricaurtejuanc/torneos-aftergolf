@@ -2,9 +2,14 @@ import { createClient } from "@/lib/supabase/server";
 import { obtenerOrganizadorIdActual } from "@/lib/data/organizador";
 import type { CategoriaExtra } from "@/types/database";
 
+/**
+ * Número de Bizum del organizador actual, o "" si no lo ha configurado.
+ * Antes devolvía el número de AJAG como valor por defecto, así que un club
+ * nuevo sin Bizum configurado enseñaba a sus jugadores el número de otro.
+ */
 export async function obtenerBizumNumero(): Promise<string> {
   const organizadorId = await obtenerOrganizadorIdActual();
-  if (!organizadorId) return "633 88 10 27 4";
+  if (!organizadorId) return "";
 
   const supabase = await createClient();
   const { data } = await supabase
@@ -14,7 +19,7 @@ export async function obtenerBizumNumero(): Promise<string> {
     .eq("organizador_id", organizadorId)
     .maybeSingle();
 
-  return typeof data?.valor === "string" ? data.valor : "633 88 10 27 4";
+  return typeof data?.valor === "string" ? data.valor.trim() : "";
 }
 
 /** Teléfono de WhatsApp para gestionar inscripciones fuera de la web, si el organizador lo ha configurado. */
