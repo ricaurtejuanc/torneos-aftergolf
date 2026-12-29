@@ -9,6 +9,7 @@ import { ESTADO_PAGO_ADMIN } from "@/lib/pagos/estados";
 import { ExportarXlsButton } from "./exportar-xls-button";
 import { CancelarInscripcionButton } from "./cancelar-button";
 import { DarPlazaButton } from "./dar-plaza-button";
+import { InscribirManual } from "./inscribir-manual";
 
 export const metadata: Metadata = { title: "Inscritos · Admin" };
 
@@ -35,7 +36,7 @@ export default async function AdminInscritosPage({
   const [{ data: torneo }, inscritos, listaEspera] = await Promise.all([
     supabase
       .from("torneos")
-      .select("id, nombre, slug, cupo_maximo, lista_espera_automatica")
+      .select("id, nombre, slug, cupo_maximo, lista_espera_automatica, precio_socio_cents")
       .eq("id", id)
       .maybeSingle(),
     listarInscritosDetallados(id),
@@ -59,6 +60,12 @@ export default async function AdminInscritosPage({
         </div>
         <ExportarXlsButton torneoSlug={torneo.slug} inscritos={inscritos} />
       </div>
+
+      <InscribirManual
+        torneoId={torneo.id}
+        tieneSocio={torneo.precio_socio_cents != null}
+        tieneCupo={torneo.cupo_maximo != null}
+      />
 
       {inscritos.length === 0 ? (
         <div className="card-ajag p-8 text-center text-ajag-gris-500">
