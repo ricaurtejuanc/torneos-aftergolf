@@ -5,10 +5,10 @@ import { Download, Plus, Upload, X } from "lucide-react";
 import { guardarResultados } from "./actions";
 import { filaVacia, type EstadoJuego, type FilaResultado } from "./fila-resultado";
 import {
-  CATEGORIAS_CLASIFICACION_PDF,
-  esCategoriaClasificacion,
+  buscarCategoria,
   etiquetaCategoriaClasificacion,
-  ordenCategoriaClasificacion,
+  ordenCategoria,
+  type OpcionCategoria,
 } from "@/lib/resultados/categorias";
 import type { CategoriaClasificacionPdf, FormatoPuntuacion } from "@/types/database";
 
@@ -25,24 +25,6 @@ function estadoDesdeTexto(texto: string): EstadoJuego {
   return "";
 }
 
-const ETIQUETA_A_CATEGORIA = new Map<string, CategoriaClasificacionPdf>(
-  CATEGORIAS_CLASIFICACION_PDF.map((c) => [etiquetaCategoriaClasificacion[c].toLowerCase(), c]),
-);
-
-// Acepta tanto la etiqueta mostrada ("Primera Categoría") como la clave
-// interna ("primera") al releer un XLS, por si se ha editado a mano.
-function categoriaDesdeTexto(texto: string): CategoriaClasificacionPdf | null {
-  const normalizado = texto.trim().toLowerCase();
-  if (!normalizado) return null;
-  if (esCategoriaClasificacion(normalizado)) return normalizado;
-  return ETIQUETA_A_CATEGORIA.get(normalizado) ?? null;
-}
-
-export interface CategoriaClasificacion {
-  nombre: string;
-  handicapDesde: number | null;
-  handicapHasta: number | null;
-}
 
 /**
  * Posición de cada jugador dentro de su categoría de publicación a partir de
@@ -119,8 +101,11 @@ export function ResultadosForm({
   hayPremios,
   premiosAcumulables,
   publicada,
+  categorias,
 }: {
   torneoId: string;
+  /** Las categorías del torneo: las únicas en las que se puede clasificar. */
+  categorias: OpcionCategoria[];
   formatoPuntuacion: FormatoPuntuacion;
   filasIniciales: FilaResultado[];
   /** La clasificación guardada está publicada (visible en la web). */
@@ -130,7 +115,7 @@ export function ResultadosForm({
   premiosAcumulables: boolean;
 }) {
   const [filas, setFilas] = useState<FilaResultado[]>(
-    filasIniciales.length > 0 ? filasIniciales : [filaVacia()],
+    filasIniciales.length > 0 ? filasIniciales : [filaVacia({ categoria: categorias[0].clave })],
   );
   const [mensajeXls, setMensajeXls] = useState<string | null>(null);
   const inputXlsRef = useRef<HTMLInputElement>(null);
@@ -180,7 +165,7 @@ export function ResultadosForm({
     const datos = filas.map((fila) => ({
       id_torneo: torneoId,
       posición: posicionDe(fila),
-      categoría: etiquetaCategoriaClasificacion[fila.categoria],
+      categoría: etiquetaCategoriaClasificacion(fila.categoria),
       nombre: fila.nombreMostrado,
       licencia: fila.licenciaFederativa,
       handicap: fila.handicap,
@@ -232,7 +217,8 @@ export function ResultadosForm({
           const posicion = leerTexto(filaXls, "posición", "posicion");
           const estadoTexto = leerTexto(filaXls, "estado");
           const categoriaTexto = leerTexto(filaXls, "categoría", "categoria");
-          const categoria = categoriaDesdeTexto(categoriaTexto);
+          // Solo una categoría del torneo; si el XLS trae otra, se ignora.
+          const categoria = buscarCategoria(categoriaTexto, categorias)?.clave ?? null;
           if (!licencia && !nombre) continue;
 
           const indiceExistente = licencia
@@ -263,7 +249,7 @@ export function ResultadosForm({
                 [columnaPrincipal]: puntos,
                 posicion,
                 estadoJuego: estadoDesdeTexto(estadoTexto),
-                categoria: categoria ?? "unica",
+                categoria: categoria ?? categorias[0].clave,
               }),
             );
             anadidas++;
@@ -308,7 +294,7 @@ export function ResultadosForm({
       categoria: categoria as CategoriaClasificacionPdf,
       filas: filasGrupo ?? [],
     }))
-    .sort((a, b) => ordenCategoriaClasificacion(a.categoria) - ordenCategoriaClasificacion(b.categoria));
+    .sort((a, b) => ordenCategoria(a.categoria, categorias) - ordenCategoria(b.categoria, categorias));
   const hayVariasCategorias = grupos.length > 1;
 
   // Viene del servidor: guardar o publicar revalida la página, así que tras
@@ -362,7 +348,9 @@ export function ResultadosForm({
       </p>
       <p className="-mt-3 text-xs text-ajag-gris-500">
         La categoría de cada jugador decide en qué pestaña se ve su puesto en la
-        clasificación pública, igual que al subir un PDF o foto por categoría.
+        clasificación pública. Solo se puede elegir entre las categorías del torneo (
+        {categorias.map((c) => c.etiqueta).join(", ")}); se cambian en la ficha del torneo,
+        en Premios.
       </p>
       {mensajeXls ? <p className="-mt-3 text-xs text-ajag-verde-700">{mensajeXls}</p> : null}
 
@@ -370,7 +358,7 @@ export function ResultadosForm({
         <div key={grupo.categoria}>
           {hayVariasCategorias ? (
             <p className="mb-2 text-sm font-medium text-ajag-verde-900">
-              {etiquetaCategoriaClasificacion[grupo.categoria]}
+              {etiquetaCategoriaClasificacion(grupo.categoria)}
             </p>
           ) : null}
           <div className="overflow-x-auto">
@@ -451,9 +439,9 @@ export function ResultadosForm({
                         }
                         className="rounded-lg border border-ajag-gris-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-ajag-verde-600"
                       >
-                        {CATEGORIAS_CLASIFICACION_PDF.map((c) => (
-                          <option key={c} value={c}>
-                            {etiquetaCategoriaClasificacion[c]}
+                        {categorias.map((c) => (
+                          <option key={c.clave} value={c.clave}>
+                            {c.etiqueta}
                           </option>
                         ))}
                       </select>
@@ -525,7 +513,7 @@ export function ResultadosForm({
       <div className="flex flex-wrap items-center gap-4">
         <button
           type="button"
-          onClick={() => setFilas((prev) => [...prev, filaVacia()])}
+          onClick={() => setFilas((prev) => [...prev, filaVacia({ categoria: categorias[0].clave })])}
           className="flex w-fit items-center gap-1 text-sm font-medium text-ajag-verde-700 hover:underline"
         >
           <Plus size={16} /> Añadir fila

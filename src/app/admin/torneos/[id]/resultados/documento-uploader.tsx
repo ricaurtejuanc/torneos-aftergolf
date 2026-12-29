@@ -3,21 +3,24 @@
 import { useRef, useState, useTransition, type ChangeEvent } from "react";
 import { FileUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import {
-  CATEGORIAS_CLASIFICACION_PDF,
-  etiquetaCategoriaClasificacion,
-} from "@/lib/resultados/categorias";
+import type { OpcionCategoria } from "@/lib/resultados/categorias";
 import type { CategoriaClasificacionPdf } from "@/types/database";
 import { subirDocumento } from "./actions";
 
 export function DocumentoUploader({
   torneoId,
   categoriasSubidas,
+  categorias,
 }: {
   torneoId: string;
   categoriasSubidas: CategoriaClasificacionPdf[];
+  /** Las categorías del torneo: las únicas para las que se puede subir. */
+  categorias: OpcionCategoria[];
 }) {
-  const [categoria, setCategoria] = useState<CategoriaClasificacionPdf | "">("");
+  // Con una sola categoría no hay nada que elegir.
+  const [categoria, setCategoria] = useState<CategoriaClasificacionPdf | "">(
+    categorias.length === 1 ? categorias[0].clave : "",
+  );
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -83,10 +86,10 @@ export function DocumentoUploader({
             className="rounded-xl border border-ajag-gris-200 px-3 py-2 text-sm text-ajag-verde-900 disabled:opacity-50"
           >
             <option value="">Selecciona una categoría…</option>
-            {CATEGORIAS_CLASIFICACION_PDF.map((c) => (
-              <option key={c} value={c}>
-                {etiquetaCategoriaClasificacion[c]}
-                {categoriasSubidas.includes(c) ? " (ya subida)" : ""}
+            {categorias.map((c) => (
+              <option key={c.clave} value={c.clave}>
+                {c.etiqueta}
+                {categoriasSubidas.includes(c.clave) ? " (ya subida)" : ""}
               </option>
             ))}
           </select>

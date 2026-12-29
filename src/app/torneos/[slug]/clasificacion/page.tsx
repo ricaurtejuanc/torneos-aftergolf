@@ -8,8 +8,9 @@ import { obtenerTorneoPorSlug } from "@/lib/data/torneos";
 import { formatearFecha } from "@/lib/format";
 import { CuadroDeHonor, hayCuadroDeHonor } from "@/components/torneos/cuadro-de-honor";
 import {
+  categoriasDeClasificacion,
   etiquetaCategoriaClasificacion,
-  ordenCategoriaClasificacion,
+  ordenCategoria,
 } from "@/lib/resultados/categorias";
 import { ClasificacionTabs } from "./clasificacion-tabs";
 import { DocumentosCategoria, type DocumentoCategoria } from "./documentos-categoria";
@@ -41,6 +42,8 @@ export default async function ClasificacionPage({
   // suele venir el usuario (calendario, liga o directamente el listado),
   // nunca a la ficha del torneo.
   const hrefVolver = "/clasificaciones";
+  // Las pestañas salen en el orden de las categorías del torneo.
+  const categorias = categoriasDeClasificacion(torneo.premios);
   const textoVolver = "Clasificaciones";
 
   const { data: documentosPublicados } = await supabase
@@ -59,13 +62,13 @@ export default async function ClasificacionPage({
     const { data } = supabase.storage.from("resultados-pdf").getPublicUrl(doc.storage_path);
     documentos.push({
       categoria: doc.categoria,
-      etiqueta: etiquetaCategoriaClasificacion[doc.categoria],
+      etiqueta: etiquetaCategoriaClasificacion(doc.categoria),
       url: data.publicUrl,
       esPdf: doc.storage_path.toLowerCase().endsWith(".pdf"),
     });
   }
   documentos.sort(
-    (a, b) => ordenCategoriaClasificacion(a.categoria) - ordenCategoriaClasificacion(b.categoria),
+    (a, b) => ordenCategoria(a.categoria, categorias) - ordenCategoria(b.categoria, categorias),
   );
   const hayDocumentos = documentos.length > 0;
 
@@ -104,12 +107,12 @@ export default async function ClasificacionPage({
       else
         gruposPorCategoria.set(r.categoria, {
           categoria: r.categoria,
-          etiqueta: etiquetaCategoriaClasificacion[r.categoria],
+          etiqueta: etiquetaCategoriaClasificacion(r.categoria),
           resultados: [r],
         });
     }
     const grupos = Array.from(gruposPorCategoria.values()).sort(
-      (a, b) => ordenCategoriaClasificacion(a.categoria) - ordenCategoriaClasificacion(b.categoria),
+      (a, b) => ordenCategoria(a.categoria, categorias) - ordenCategoria(b.categoria, categorias),
     );
 
     general = <ClasificacionManual grupos={grupos} columnaPrincipal={columnaPrincipal} />;

@@ -38,7 +38,7 @@ export function DocumentoActual({
         <div className="flex flex-wrap items-center gap-2 text-sm text-ajag-verde-900">
           <FileText size={16} />
           <span className="font-medium">
-            {etiquetaCategoriaClasificacion[documento.categoria]}
+            {etiquetaCategoriaClasificacion(documento.categoria)}
           </span>
           <span className="text-ajag-gris-500">{documento.nombre_archivo}</span>
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${estado.clase}`}>
