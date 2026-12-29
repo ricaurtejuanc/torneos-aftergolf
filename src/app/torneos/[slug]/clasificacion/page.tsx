@@ -8,6 +8,7 @@ import { obtenerTorneoPorSlug } from "@/lib/data/torneos";
 import { formatearFecha } from "@/lib/format";
 import { CuadroDeHonor, hayCuadroDeHonor } from "@/components/torneos/cuadro-de-honor";
 import {
+  categoriaParaEditar,
   categoriasDeClasificacion,
   etiquetaCategoriaClasificacion,
   ordenCategoria,
@@ -100,20 +101,35 @@ export default async function ClasificacionPage({
   } else if (resultados && resultados.length > 0) {
     const columnaPrincipal = torneo.formato_puntuacion === "stableford" ? "puntos" : "golpes";
 
-    const gruposPorCategoria = new Map<string, GrupoClasificacionManual>();
-    for (const r of resultados) {
-      const existente = gruposPorCategoria.get(r.categoria);
-      if (existente) existente.resultados.push(r);
-      else
-        gruposPorCategoria.set(r.categoria, {
-          categoria: r.categoria,
-          etiqueta: etiquetaCategoriaClasificacion(r.categoria),
-          resultados: [r],
-        });
-    }
-    const grupos = Array.from(gruposPorCategoria.values()).sort(
-      (a, b) => ordenCategoria(a.categoria, categorias) - ordenCategoria(b.categoria, categorias),
-    );
+    // Una pestaña por categoría del torneo, en su orden. Las filas guardadas
+    // con una categoría antigua ("primera", "unica"...) se pasan a la del
+    // torneo equivalente. Una categoría sin jugadores también sale si es de
+    // sexo o de tramo de hándicap ("Categoría Mujeres" vacía), para que se
+    // vea que el torneo clasifica por categorías; las genéricas ("Otros")
+    // solo si tienen a alguien.
+    const grupos: GrupoClasificacionManual[] = categorias
+      .map((c) => {
+        const filas = resultados.filter(
+          (r) => categoriaParaEditar(r.categoria, r.handicap, null, categorias) === c.clave,
+        );
+        return {
+          categoria: c.clave,
+          etiqueta: c.etiqueta,
+          especifica: c.sexo != null || c.handicapDesde != null,
+          // El puesto es dentro de la categoría: si se guardó el de la
+          // general (clasificaciones antiguas), se renumera manteniendo el
+          // orden y los empates.
+          resultados: filas.map((r) => ({
+            ...r,
+            posicion:
+              r.posicion == null
+                ? null
+                : 1 + filas.filter((o) => o.posicion != null && o.posicion < (r.posicion as number)).length,
+          })),
+        };
+      })
+      .filter((g) => g.resultados.length > 0 || g.especifica)
+      .map(({ categoria, etiqueta, resultados: filas }) => ({ categoria, etiqueta, resultados: filas }));
 
     general = <ClasificacionManual grupos={grupos} columnaPrincipal={columnaPrincipal} />;
   }

@@ -239,7 +239,10 @@ XLS import, the PDF uploader and both server actions only accept those
 (by the category's name) and then handicap range; generic ones ("Otros", "Scratch") only if
 nothing else fits. Rows saved before 074 hold the old fixed keys (`primera`, `segunda`,
 `unica`...): they still display with their old label and are mapped to the equivalent
-tournament category when the classification is edited and saved again.
+tournament category when the classification is edited and saved again. The public
+`/torneos/[slug]/clasificacion` page does the same mapping on read and shows one tab per
+tournament category (an empty one too if it's by sex or handicap range, so the split is
+visible), renumbering positions within each category.
 
 The manual results table derives `posicion` itself: as soon as a publication category has
 scores, positions come from them (same tie-break as above) and the input is `readOnly`; only
