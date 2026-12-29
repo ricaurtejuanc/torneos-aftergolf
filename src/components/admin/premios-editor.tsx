@@ -70,7 +70,18 @@ export function PremiosEditor({ premiosIniciales }: { premiosIniciales: PremioCa
         marcarla para premios aparte como Scratch, Mejor Dama o Mejor Senior.
       </p>
 
-      <input type="hidden" name="premios" value={JSON.stringify(categorias)} />
+      {/* Lo escrito en "nuevo premio" sin pulsar + también se guarda: antes se
+          perdía al guardar el torneo directamente. */}
+      <input
+        type="hidden"
+        name="premios"
+        value={JSON.stringify(
+          categorias.map((cat, i) => {
+            const pendiente = (nuevosPremios[i] ?? "").trim();
+            return pendiente ? { ...cat, premios: [...cat.premios, pendiente] } : cat;
+          }),
+        )}
+      />
 
       <div className="mt-3 flex flex-col gap-4">
         {categorias.map((cat, indiceCategoria) => (
@@ -144,6 +155,11 @@ export function PremiosEditor({ premiosIniciales }: { premiosIniciales: PremioCa
             ) : null}
 
             <div className="mt-3 flex flex-col gap-2">
+              {cat.premios.length === 0 && !(nuevosPremios[indiceCategoria] ?? "").trim() ? (
+                <p className="text-xs text-ajag-gris-500">
+                  Sin premios añadidos, se guardará con &quot;1er Clasificado&quot;.
+                </p>
+              ) : null}
               {cat.premios.map((premio, indicePremio) => (
                 <div key={indicePremio} className="flex items-center gap-2">
                   <input
