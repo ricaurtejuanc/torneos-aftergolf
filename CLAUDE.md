@@ -105,7 +105,15 @@ are meant to be shown), separate from the super-admin-only INSERT/UPDATE policie
 - Guest registration (no account) bypasses normal RLS via `src/lib/supabase/admin.ts`
   (service-role client) since there's no `auth.uid()` to authorize against — used
   specifically for the no-account signup path in
-  `src/app/torneos/[slug]/inscripcion/actions.ts`. A guest with no real federated license
+  `src/app/torneos/[slug]/inscripcion/actions.ts`. The organizer can also register players
+  by hand from `/admin/torneos/[id]/inscritos` (one by one or from an Excel, for people who
+  sign up by WhatsApp/phone/at the club): `inscribirJugadoresManual` checks the admin owns
+  the tournament and then runs `src/lib/data/inscripcion-manual.ts` with the service-role
+  client, following the same rules as the guest path (reuse the player row by licence or
+  email within the organizador, never overwrite an account's data, respect the cupo unless
+  forced, reactivate a cancelled inscription since `(torneo_id, jugador_id)` is unique).
+  "Ya ha pagado" creates a confirmed `club` pedido; otherwise it stays pending like a web
+  signup. Keep both paths in sync. A guest with no real federated license
   can check "no tengo licencia federativa"; `generarLicenciaUnica` (`src/lib/data/jugadores.ts`)
   mints a unique `AJAG######` placeholder so `jugadores.licencia_federativa` (a partial
   unique index, `where licencia_federativa is not null`) still has a natural key for
