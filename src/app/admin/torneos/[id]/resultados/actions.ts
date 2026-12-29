@@ -7,7 +7,7 @@ import { extraerFilasPdf } from "@/lib/resultados/extraer-pdf";
 import { recalcularClasificacionGlobal } from "@/lib/clasificacion/recalcular";
 import { leerPremiosDesdeFormData, leerPremiosHoyoDesdeFormData } from "@/lib/premios";
 import { obtenerInscritosConfirmadosParaResultados } from "@/lib/data/resultados";
-import { esCategoriaClasificacion } from "@/lib/resultados/categorias";
+import { categoriasDeClasificacion } from "@/lib/resultados/categorias";
 import type { CategoriaClasificacionPdf } from "@/types/database";
 import { participantesDesdeClasificacion, sugerirGanadores } from "@/lib/premios/sugerir-ganadores";
 import { avisarParticipantes } from "@/lib/data/avisos";
@@ -23,11 +23,17 @@ export async function subirDocumento(
 ): Promise<EstadoDocumento> {
   const admin = await getUsuarioAdmin();
   if (!admin) return { ok: false, error: "No autorizado." };
-  if (!esCategoriaClasificacion(categoria)) {
-    return { ok: false, error: "Categoría no válida." };
-  }
-
   const supabase = await createClient();
+
+  // Solo las categorías que se definieron en el torneo.
+  const { data: torneoCategorias } = await supabase
+    .from("torneos")
+    .select("premios")
+    .eq("id", torneoId)
+    .maybeSingle();
+  if (!categoriasDeClasificacion(torneoCategorias?.premios).some((c) => c.clave === categoria)) {
+    return { ok: false, error: "Esa categoría no es de este torneo." };
+  }
 
   let filasExtraidas: unknown = { filas: [], texto: "" };
   if (esPdf) {
@@ -98,6 +104,12 @@ export async function guardarResultados(
     .maybeSingle();
   if (!torneo) return { ok: false, error: "Torneo no encontrado." };
 
+  // Solo las categorías que se definieron en el torneo: cualquier otra (un
+  // formulario abierto antes de cambiar las categorías del torneo) pasa a
+  // la primera.
+  const clavesCategoria = new Set(categoriasDeClasificacion(torneo.premios).map((c) => c.clave));
+  const categoriaPorDefecto = categoriasDeClasificacion(torneo.premios)[0].clave;
+
   const filas = nombres
     .map((nombre, i) => ({
       torneo_id: torneoId,
@@ -115,7 +127,7 @@ export async function guardarResultados(
       // la clasificación general publicada del torneo (a diferencia de los
       // puestos generados solo para puntuar la liga).
       es_clasificacion_general: true,
-      categoria: esCategoriaClasificacion(categorias[i]) ? categorias[i] : "unica",
+      categoria: clavesCategoria.has(categorias[i]) ? categorias[i] : categoriaPorDefecto,
     }))
     .filter((f) => f.nombre_mostrado);
 

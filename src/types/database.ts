@@ -37,13 +37,13 @@ export type EstadoPedidoPago =
 export type EstadoSalida = "borrador" | "publicado";
 export type EstadoResultado = "preview" | "publicado";
 export type EstadoPdfResultados = "preview" | "publicado" | "descartado";
-export type CategoriaClasificacionPdf =
-  | "primera"
-  | "segunda"
-  | "senior"
-  | "damas"
-  | "scratch"
-  | "unica";
+/**
+ * Categoría de la clasificación: el nombre de una de las categorías del
+ * torneo (ver src/lib/resultados/categorias.ts). Lo guardado antes de la
+ * migración 074 usa claves de una lista fija ("primera", "segunda",
+ * "senior", "damas", "scratch", "unica").
+ */
+export type CategoriaClasificacionPdf = string;
 export type RolAdmin = "owner" | "admin";
 
 export type Organizador = {

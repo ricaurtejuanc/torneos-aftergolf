@@ -230,6 +230,17 @@ decides whether the scoring column is Stableford points (higher wins) or strokes
 matches the format (lowest handicap wins Stableford ties, highest wins stroke-play ties),
 computed per handicap category when the tournament defines categories.
 
+The classification's categories (`resultados.categoria`, `resultados_pdf_uploads.categoria`,
+plain text since migration 074) are **the tournament's own categories** — the names of its
+`premios` categories ("Categoría Hombre"/"Categoría Mujer", "Primera"/"Segunda"/"Scratch"...),
+or a single "Categoría Única" when it has none — never a fixed list. The admin table, the
+XLS import, the PDF uploader and both server actions only accept those
+(`src/lib/resultados/categorias.ts`). Each player starts in the first one matching their sex
+(by the category's name) and then handicap range; generic ones ("Otros", "Scratch") only if
+nothing else fits. Rows saved before 074 hold the old fixed keys (`primera`, `segunda`,
+`unica`...): they still display with their old label and are mapped to the equivalent
+tournament category when the classification is edited and saved again.
+
 The manual results table derives `posicion` itself: as soon as a publication category has
 scores, positions come from them (same tie-break as above) and the input is `readOnly`; only
 a category with no scores at all (e.g. rows read from a PDF with just positions) keeps

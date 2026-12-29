@@ -8,14 +8,20 @@ import {
 } from "@/lib/data/resultados";
 import { emparejarConInscritos, type FilaExtraidaPdf } from "@/lib/resultados/extraer-pdf";
 import { DocumentoUploader } from "./documento-uploader";
-import { ResultadosForm, type CategoriaClasificacion } from "./resultados-form";
+import { ResultadosForm } from "./resultados-form";
 import { filaVacia, type FilaResultado } from "./fila-resultado";
 import { DocumentoActual } from "./documento-actual";
 import { GanadoresPremiosForm } from "./ganadores-premios-form";
 import { participantesDesdeClasificacion, sugerirGanadores } from "@/lib/premios/sugerir-ganadores";
 import { PosicionesLigaForm } from "./posiciones-liga-form";
 import { ClasificacionGeneralToggle } from "./clasificacion-general-toggle";
-import { adivinarCategoriaPublicacion, ordenCategoriaClasificacion } from "@/lib/resultados/categorias";
+import {
+  asignarCategoria,
+  categoriaParaEditar,
+  categoriasDeClasificacion,
+  ordenCategoria,
+  type OpcionCategoria,
+} from "@/lib/resultados/categorias";
 import type { FormatoPuntuacion, Resultado } from "@/types/database";
 
 export const metadata: Metadata = { title: "Resultados · Admin" };
@@ -36,6 +42,8 @@ export default async function AdminResultadosPage({
     .eq("id", id)
     .maybeSingle();
   if (!torneo) notFound();
+  // La clasificación solo admite las categorías que se definieron en el torneo.
+  const categorias = categoriasDeClasificacion(torneo.premios);
 
   const [{ data: documentos }, confirmados, { data: resultados }] = await Promise.all([
     supabase
@@ -56,10 +64,7 @@ export default async function AdminResultadosPage({
   // filas legibles (los ordenamos de más nuevo a más viejo).
   const documentosOrdenados = (documentos ?? [])
     .slice()
-    .sort(
-      (a, b) =>
-        ordenCategoriaClasificacion(a.categoria) - ordenCategoriaClasificacion(b.categoria),
-    );
+    .sort((a, b) => ordenCategoria(a.categoria, categorias) - ordenCategoria(b.categoria, categorias));
   const documentoFilasExtraidas =
     (documentos ?? [])
       .map((d) => (d.filas_extraidas as { filas?: FilaExtraidaPdf[] } | null)?.filas ?? [])
@@ -111,6 +116,7 @@ export default async function AdminResultadosPage({
             <DocumentoUploader
               torneoId={id}
               categoriasSubidas={documentosOrdenados.map((d) => d.categoria)}
+              categorias={categorias}
             />
             {documentosOrdenados.map((documento) => (
               <DocumentoActual key={documento.id} torneoId={id} documento={documento} />
@@ -126,13 +132,7 @@ export default async function AdminResultadosPage({
             resultados={resultados ?? []}
             hayPremios={torneo.premios.length > 0}
             premiosAcumulables={torneo.premios_acumulables}
-            categorias={torneo.premios
-              .filter((c) => !c.categoria_unica)
-              .map((c) => ({
-                nombre: c.nombre,
-                handicapDesde: c.handicap_desde,
-                handicapHasta: c.handicap_hasta,
-              }))}
+            categorias={categorias}
           />
         }
       />
@@ -256,11 +256,13 @@ function TablaResultados({
   confirmados: InscritoParaResultado[];
   documentoFilasExtraidas: FilaExtraidaPdf[];
   resultados: Resultado[];
-  categorias: CategoriaClasificacion[];
+  categorias: OpcionCategoria[];
   hayPremios: boolean;
   premiosAcumulables: boolean;
 }) {
   let filasIniciales: FilaResultado[];
+
+  const sexoPorInscripcion = new Map(confirmados.map((c) => [c.inscripcionId, c.sexo]));
 
   if (resultados.length > 0) {
     filasIniciales = resultados.map((r) =>
@@ -273,14 +275,15 @@ function TablaResultados({
         puntos: r.puntos != null ? String(r.puntos) : "",
         golpes: r.golpes != null ? String(r.golpes) : "",
         estadoJuego: (r.estado_juego as "retirado" | "no_presentado" | null) ?? "",
-        // "unica" en una fila ya guardada puede ser una elección real del
-        // admin, o solo el valor por defecto de una fila que nunca se llegó
-        // a categorizar (todo lo guardado antes de que existiera esta
-        // columna cayó ahí). Para no dejar la tabla mezclada sin motivo, se
-        // reintenta adivinar por hándicap en ese caso; una categoría ya
-        // explícita nunca se pisa.
-        categoria:
-          r.categoria !== "unica" ? r.categoria : adivinarCategoriaPublicacion(r.handicap, categorias),
+        // Una categoría que ya no es del torneo (de la antigua lista fija, o
+        // borrada del torneo) se pasa a la equivalente o a la que toca por
+        // hándicap y sexo; una categoría del torneo nunca se pisa.
+        categoria: categoriaParaEditar(
+          r.categoria,
+          r.handicap,
+          r.inscripcion_id ? (sexoPorInscripcion.get(r.inscripcion_id) ?? null) : null,
+          categorias,
+        ),
       }),
     );
   } else {
@@ -299,7 +302,7 @@ function TablaResultados({
         posicion: sugerencia ? String(sugerencia.posicion) : "",
         puntos: sugerencia && formatoPuntuacion === "stableford" ? String(sugerencia.valor) : "",
         golpes: sugerencia && formatoPuntuacion === "medal_play" ? String(sugerencia.valor) : "",
-        categoria: adivinarCategoriaPublicacion(c.handicap, categorias),
+        categoria: asignarCategoria(c.handicap, c.sexo, categorias),
       });
     });
   }
@@ -312,6 +315,7 @@ function TablaResultados({
       hayPremios={hayPremios}
       premiosAcumulables={premiosAcumulables}
       publicada={resultados.length > 0 && resultados.every((r) => r.estado === "publicado")}
+      categorias={categorias}
     />
   );
 }
