@@ -23,10 +23,13 @@ export function leerPremiosDesdeFormData(formData: FormData): PremioCategoria[] 
       const nombre = String((cat as { nombre?: unknown }).nombre ?? "").trim();
       const premiosCrudo = (cat as { premios?: unknown }).premios;
       if (!nombre || !Array.isArray(premiosCrudo)) return null;
-      const premios = premiosCrudo
+      const premiosEscritos = premiosCrudo
         .map((p) => String(p ?? "").trim())
         .filter((p): p is string => p.length > 0);
-      if (premios.length === 0) return null;
+      // Una categoría sin premios se perdía entera al guardar: se queda con
+      // el premio obvio (el editor lo avisa) para que salga en el cuadro de
+      // honor y se pueda rellenar sola al publicar la clasificación.
+      const premios = premiosEscritos.length > 0 ? premiosEscritos : ["1er Clasificado"];
       const categoriaUnica = (cat as { categoria_unica?: unknown }).categoria_unica === true;
       const desde = Number((cat as { handicap_desde?: unknown }).handicap_desde);
       const hasta = Number((cat as { handicap_hasta?: unknown }).handicap_hasta);

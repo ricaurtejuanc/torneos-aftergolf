@@ -35,7 +35,19 @@ export function PremiosHoyoEditor({ premiosIniciales }: { premiosIniciales: Prem
         varios hoyos (por ejemplo, bola más cercana en cada par 3).
       </p>
 
-      <input type="hidden" name="premios_hoyo" value={JSON.stringify(premios)} />
+      {/* Lo escrito abajo sin pulsar "Añadir" también se guarda. El nombre se
+          queda escrito tras añadir (para repetirlo en otros hoyos), así que solo
+          cuenta como pendiente si trae hoyo o aún no está en la lista. */}
+      <input
+        type="hidden"
+        name="premios_hoyo"
+        value={JSON.stringify(
+          nuevoNombre.trim() &&
+            (nuevoHoyo !== "" || !premios.some((p) => p.nombre === nuevoNombre.trim()))
+            ? [...premios, { nombre: nuevoNombre.trim(), hoyo: nuevoHoyo ? Number(nuevoHoyo) : null }]
+            : premios,
+        )}
+      />
 
       {premios.length > 0 ? (
         <div className="mt-3 flex flex-col gap-2">
