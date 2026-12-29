@@ -23,7 +23,7 @@ export default async function AdminTorneoPagosPage({
     supabase
       .from("pedidos_pago")
       .select(
-        "id, estado, total_cents, created_at, marcado_pagado_at, confirmado_at, inscripciones(id, es_socio, precio_cents, jugadores(nombre, apellidos, email))",
+        "id, estado, total_cents, created_at, marcado_pagado_at, confirmado_at, notas_admin, inscripciones(id, es_socio, precio_cents, jugadores(nombre, apellidos, email))",
       )
       .eq("torneo_id", torneoId)
       .order("created_at", { ascending: false }),

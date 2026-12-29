@@ -21,6 +21,8 @@ export interface PedidoAdmin {
   created_at: string;
   marcado_pagado_at: string | null;
   confirmado_at: string | null;
+  /** Hoy: "Inscrito por <email>" cuando un jugador inscribió a otra persona. */
+  notas_admin: string | null;
   inscripciones: Inscripcion[];
 }
 
@@ -69,6 +71,9 @@ export function PedidoRow({ pedido }: { pedido: PedidoAdmin }) {
             ))}
           </ul>
           <p className="mt-1 text-xs text-ajag-gris-500">{fechas.join(" · ")}</p>
+          {pedido.notas_admin ? (
+            <p className="mt-0.5 text-xs text-ajag-gris-500">{pedido.notas_admin}</p>
+          ) : null}
         </div>
         <div className="text-right">
           <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${estado.clase}`}>

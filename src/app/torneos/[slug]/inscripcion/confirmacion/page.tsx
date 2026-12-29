@@ -23,10 +23,12 @@ export default async function ConfirmacionInscripcionPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ pedido?: string }>;
+  searchParams: Promise<{ pedido?: string; para?: string }>;
 }) {
   const { slug } = await params;
-  const { pedido: pedidoId } = await searchParams;
+  const { pedido: pedidoId, para } = await searchParams;
+  // Inscripción hecha por un jugador con sesión para otra persona.
+  const paraOtra = para === "otra";
   if (!pedidoId) notFound();
 
   const torneo = await obtenerTorneoPorSlug(slug);
@@ -56,8 +58,10 @@ export default async function ConfirmacionInscripcionPage({
         </h1>
         <p className="mt-2 text-sm text-ajag-gris-500">
           {pagoEnClub
-            ? `Tu inscripción a ${torneo.nombre} está confirmada. Paga directamente en el club el día del torneo.`
-            : `Tu inscripción a ${torneo.nombre} está guardada. Solo falta el pago. Te hemos enviado un email: no será válida hasta que recibas el email de confirmación.`}
+            ? `${paraOtra ? "La" : "Tu"} inscripción a ${torneo.nombre} está confirmada. Se paga directamente en el club el día del torneo.`
+            : paraOtra
+              ? `La inscripción a ${torneo.nombre} está guardada. Solo falta el pago. Hemos enviado un email a la persona inscrita: no será válida hasta que reciba el email de confirmación.`
+              : `Tu inscripción a ${torneo.nombre} está guardada. Solo falta el pago. Te hemos enviado un email: no será válida hasta que recibas el email de confirmación.`}
         </p>
       </div>
 
@@ -70,14 +74,16 @@ export default async function ConfirmacionInscripcionPage({
         />
       )}
 
-      <p className="mt-6 rounded-xl bg-ajag-verde-50 px-4 py-3 text-center text-sm text-ajag-verde-900">
-        ¿Quieres que tus datos se rellenen solos la próxima vez y ver tu
-        historial de torneos?{" "}
-        <Link href="/login" className="font-medium underline">
-          Crea tu cuenta
-        </Link>
-        .
-      </p>
+      {paraOtra ? null : (
+        <p className="mt-6 rounded-xl bg-ajag-verde-50 px-4 py-3 text-center text-sm text-ajag-verde-900">
+          ¿Quieres que tus datos se rellenen solos la próxima vez y ver tu
+          historial de torneos?{" "}
+          <Link href="/login" className="font-medium underline">
+            Crea tu cuenta
+          </Link>
+          .
+        </p>
+      )}
     </div>
   );
 }
