@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { obtenerProveedorPago } from "@/lib/pagos";
 import { formatearPrecio } from "@/lib/format";
-import { marcarPedidoComoPagadoInvitado } from "./actions";
+import { marcarPedidoComoPagadoDesdeConfirmacion } from "./actions";
 import type { EstadoPedidoPago } from "@/types/database";
 
 export function ConfirmacionPago({
@@ -18,6 +18,7 @@ export function ConfirmacionPago({
   bizumNumero: string;
 }) {
   const [estado, setEstado] = useState(estadoInicial);
+  const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   if (estado !== "pendiente_confirmacion") {
@@ -56,14 +57,23 @@ export function ConfirmacionPago({
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
-              await marcarPedidoComoPagadoInvitado(pedidoId);
-              setEstado("marcado_pagado");
+              setError(null);
+              try {
+                if (await marcarPedidoComoPagadoDesdeConfirmacion(pedidoId)) {
+                  setEstado("marcado_pagado");
+                } else {
+                  setError("No hemos podido registrar tu aviso. Recarga la página e inténtalo de nuevo.");
+                }
+              } catch {
+                setError("No hemos podido registrar tu aviso. Inténtalo de nuevo en unos segundos.");
+              }
             })
           }
           className="mt-3 rounded-lg bg-ajag-verde-700 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-ajag-verde-600 disabled:opacity-60"
         >
           {pending ? "Guardando..." : "Ya he pagado"}
         </button>
+        {error ? <p className="mt-2 text-xs text-ajag-rojo-600">{error}</p> : null}
       </div>
     </div>
   );
