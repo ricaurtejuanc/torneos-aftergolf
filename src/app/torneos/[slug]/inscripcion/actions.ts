@@ -31,6 +31,11 @@ export async function inscribirse(
     data: { user },
   } = await supabase.auth.getUser();
 
+  // Un jugador con sesión puede inscribir a otra persona: se trata como una
+  // inscripción de invitado (rama de abajo), así que no aparece en su cuenta
+  // pero ocupa plaza y deja el pago pendiente para el organizador.
+  const paraOtraPersona = Boolean(user) && formData.get("para_otra_persona") === "1";
+
   const nombre = String(formData.get("nombre") ?? "").trim();
   const apellidos = String(formData.get("apellidos") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim();
@@ -85,7 +90,7 @@ export async function inscribirse(
     esSocio && torneo.precio_socio_cents != null ? torneo.precio_socio_cents : torneo.precio_cents;
   const pagaEnClub = torneo.modo_pago === "club";
 
-  if (user) {
+  if (user && !paraOtraPersona) {
     const jugador = await asegurarJugadorParaUsuario(supabase, user);
     const licencia_federativa = sinLicencia
       ? (jugador.licencia_federativa ?? (await generarLicenciaUnica(supabase)))
@@ -210,7 +215,27 @@ export async function inscribirse(
     redirect(pagaEnClub ? "/cuenta?inscrito=1" : `/torneos/${torneoSlug}/inscripcion/confirmacion?pedido=${pedido.id}`);
   }
 
-  // Invitado: sin sesión (ni siquiera anónima). No hay auth.uid() que pase
+  // Inscribirse a uno mismo por la vía "otra persona" dejaría la inscripción
+  // fuera de su propia cuenta: se le manda a la opción "Para mí".
+  if (user && paraOtraPersona) {
+    const { data: propio } = await supabase
+      .from("jugadores")
+      .select("licencia_federativa")
+      .eq("user_id", user.id)
+      .eq("organizador_id", torneo.organizador_id ?? "")
+      .maybeSingle();
+    const mismoEmail = user.email && email.toLowerCase() === user.email.toLowerCase();
+    const mismaLicencia = !sinLicencia && propio?.licencia_federativa === licenciaEscrita;
+    if (mismoEmail || mismaLicencia) {
+      return {
+        ok: false,
+        error: "Esos son tus datos: para inscribirte a ti, elige \"Para mí\" arriba.",
+      };
+    }
+  }
+
+  // Invitado: sin sesión (ni siquiera anónima), o un jugador con sesión que
+  // inscribe a otra persona. No hay auth.uid() que pase
   // las políticas RLS normales, así que se usa la service role key para
   // crear directamente el jugador (sin user_id), su inscripción y su
   // pedido de pago, y se le manda a una página de confirmación. Sin
@@ -343,6 +368,8 @@ export async function inscribirse(
           estado: pagaEnClub ? "confirmado" : "pendiente_confirmacion",
           total_cents: precioAplicable,
           confirmado_at: pagaEnClub ? new Date().toISOString() : null,
+          // El organizador ve quién hizo la inscripción por otra persona.
+          notas_admin: paraOtraPersona && user?.email ? `Inscrito por ${user.email}` : null,
         })
         .select("id")
         .single();
@@ -377,7 +404,7 @@ export async function inscribirse(
         await enviarEmailInscripcionRecibida({ destinatario: email, nombre, items: [item], organizador });
       }
 
-      urlConfirmacion = `/torneos/${torneoSlug}/inscripcion/confirmacion?pedido=${pedido.id}`;
+      urlConfirmacion = `/torneos/${torneoSlug}/inscripcion/confirmacion?pedido=${pedido.id}${paraOtraPersona ? "&para=otra" : ""}`;
     }
   } catch (err) {
     console.error("Error inesperado en inscripción de invitado:", err);

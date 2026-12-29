@@ -27,7 +27,7 @@ export default async function AdminPedidosPage() {
   let query = supabase
     .from("pedidos_pago")
     .select(
-      "id, estado, total_cents, created_at, marcado_pagado_at, confirmado_at, torneo_id, torneos(id, nombre, fecha), inscripciones(id, es_socio, precio_cents, jugadores(nombre, apellidos, email))",
+      "id, estado, total_cents, created_at, marcado_pagado_at, confirmado_at, notas_admin, torneo_id, torneos(id, nombre, fecha), inscripciones(id, es_socio, precio_cents, jugadores(nombre, apellidos, email))",
     )
     .not("torneo_id", "is", null);
   // RLS ya limita a los pagos del organizador; el filtro explícito evita

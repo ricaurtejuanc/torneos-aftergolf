@@ -33,12 +33,16 @@ export default async function InscripcionPage({
   const whatsappTelefono = torneo.gestion_whatsapp ? await obtenerWhatsappTelefono() : null;
 
   let lleno = false;
+  // Para inscribir a otra persona cuenta el cupo tal cual, aunque quien
+  // inscribe ya tenga su plaza.
+  let cupoCompleto = false;
   if (torneo.cupo_maximo != null) {
     const { data: cupo } = await supabase
       .from("torneos_cupo")
       .select("inscritos")
       .eq("torneo_id", torneo.id)
       .maybeSingle();
+    cupoCompleto = (cupo?.inscritos ?? 0) >= torneo.cupo_maximo;
 
     if (jugador) {
       const { data: yaInscrito } = await supabase
@@ -100,9 +104,9 @@ export default async function InscripcionPage({
           jugador={jugador}
           precioCents={torneo.precio_cents}
           precioSocioCents={torneo.precio_socio_cents}
-          pagaEnClub={torneo.modo_pago === "club"}
           whatsappTelefono={whatsappTelefono}
           listaEspera={lleno}
+          cupoCompleto={cupoCompleto}
         />
       </div>
     </div>
