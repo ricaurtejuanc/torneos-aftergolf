@@ -7,6 +7,7 @@ import { getUsuarioAdmin } from "@/lib/auth";
 import { enviarEmailInscripcionConfirmada } from "@/lib/email";
 import { obtenerOrganizadorPorId, obtenerOrganizadorIdActual } from "@/lib/data/organizador";
 import { promoverSiguienteAutomatico } from "@/lib/data/lista-espera";
+import { avisarInscripcionesCanceladas, limpiarNotaCancelacion } from "@/lib/data/cancelaciones";
 
 // Borra el pedido y las inscripciones que llevaba, sin dejar rastro en el
 // historial. Solo la usa eliminarPedido (limpiar duplicados/pruebas):
@@ -120,7 +121,7 @@ export async function confirmarPago(pedidoId: string) {
 // quedar en el historial como "Cancelado" igual que "Cancelar" en la
 // pantalla de inscritos de un torneo. torneos_cupo excluye "cancelada" del
 // recuento, así que la plaza se libera sola sin tocar nada más.
-export async function rechazarPago(pedidoId: string) {
+export async function rechazarPago(pedidoId: string, notaOrganizador?: string) {
   const admin = await getUsuarioAdmin();
   if (!admin) return;
 
@@ -143,8 +144,19 @@ export async function rechazarPago(pedidoId: string) {
     return;
   }
 
+  const nota = limpiarNotaCancelacion(notaOrganizador);
   await supabase.from("pedidos_pago").update({ estado: "cancelado" }).eq("id", pedidoId);
-  await supabase.from("inscripciones").update({ estado: "cancelada" }).eq("pedido_pago_id", pedidoId);
+  const { data: canceladas } = await supabase
+    .from("inscripciones")
+    .update({ estado: "cancelada", nota_cancelacion: nota })
+    .eq("pedido_pago_id", pedidoId)
+    .neq("estado", "cancelada")
+    .select("id");
+  await avisarInscripcionesCanceladas(
+    supabase,
+    (canceladas ?? []).map((i) => i.id),
+    nota,
+  );
 
   // La cancelación puede haber liberado cupo en uno o varios torneos (un
   // pedido puede llevar inscripciones de varios torneos en carrito).

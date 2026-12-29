@@ -4,11 +4,13 @@ import { useTransition } from "react";
 import { marcarPedidoComoPagado } from "./actions";
 import { formatearPrecio, formatearFechaCorta } from "@/lib/format";
 import { obtenerProveedorPago } from "@/lib/pagos";
-import type { EstadoPedidoPago, MetodoPago } from "@/types/database";
+import type { EstadoInscripcion, EstadoPedidoPago, MetodoPago } from "@/types/database";
 
 interface InscripcionConTorneo {
   id: string;
   precio_cents: number;
+  estado: EstadoInscripcion;
+  nota_cancelacion: string | null;
   torneos: { nombre: string; slug: string; fecha: string } | null;
 }
 
@@ -68,11 +70,30 @@ export function PedidosList({
               </span>
             </div>
 
-            <ul className="mt-3 space-y-1 text-sm text-ajag-verde-900">
+            <ul className="mt-3 space-y-2 text-sm text-ajag-verde-900">
               {pedido.inscripciones.map((insc) => (
-                <li key={insc.id} className="flex justify-between">
-                  <span>{insc.torneos?.nombre ?? "Torneo"}</span>
-                  <span className="text-ajag-gris-500">{formatearPrecio(insc.precio_cents)}</span>
+                <li key={insc.id}>
+                  <div className="flex justify-between gap-3">
+                    <span>
+                      {insc.torneos?.nombre ?? "Torneo"}
+                      {/* Una inscripción se puede cancelar sola (desde Inscritos)
+                          aunque su pedido siga confirmado: se dice aquí. */}
+                      {insc.estado === "cancelada" && pedido.estado !== "cancelado" ? (
+                        <span className="ml-2 rounded-full bg-ajag-gris-100 px-2 py-0.5 text-xs font-medium text-ajag-gris-500">
+                          Cancelada
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="text-ajag-gris-500">{formatearPrecio(insc.precio_cents)}</span>
+                  </div>
+                  {insc.estado === "cancelada" && insc.nota_cancelacion ? (
+                    <div className="mt-2 rounded-lg bg-ajag-verde-50 px-3 py-2">
+                      <p className="text-xs font-medium text-ajag-gris-500">Nota del organizador</p>
+                      <p className="whitespace-pre-line text-sm text-ajag-verde-900">
+                        {insc.nota_cancelacion}
+                      </p>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
