@@ -1,3 +1,4 @@
+import type { SexoJugador } from "@/types/database";
 import { createClient } from "@/lib/supabase/server";
 
 export interface InscritoParaResultado {
@@ -6,6 +7,7 @@ export interface InscritoParaResultado {
   nombreCompleto: string;
   licenciaFederativa: string | null;
   handicap: number | null;
+  sexo: SexoJugador | null;
 }
 
 interface InscripcionConJugadorRaw {
@@ -13,7 +15,8 @@ interface InscripcionConJugadorRaw {
   jugador_id: string;
   licencia_federativa: string | null;
   handicap_snapshot: number | null;
-  jugadores: { nombre: string; apellidos: string; handicap: number | null } | null;
+  sexo: SexoJugador | null;
+  jugadores: { nombre: string; apellidos: string; handicap: number | null; sexo: SexoJugador | null } | null;
 }
 
 export async function obtenerInscritosConfirmadosParaResultados(
@@ -23,7 +26,7 @@ export async function obtenerInscritosConfirmadosParaResultados(
   const { data } = await supabase
     .from("inscripciones")
     .select(
-      "id, jugador_id, licencia_federativa, handicap_snapshot, jugadores(nombre, apellidos, handicap)",
+      "id, jugador_id, licencia_federativa, handicap_snapshot, sexo, jugadores(nombre, apellidos, handicap, sexo)",
     )
     .eq("torneo_id", torneoId)
     .eq("estado", "confirmada");
@@ -38,5 +41,6 @@ export async function obtenerInscritosConfirmadosParaResultados(
       .join(" "),
     licenciaFederativa: insc.licencia_federativa,
     handicap: insc.handicap_snapshot ?? insc.jugadores?.handicap ?? null,
+    sexo: insc.sexo ?? insc.jugadores?.sexo ?? null,
   }));
 }

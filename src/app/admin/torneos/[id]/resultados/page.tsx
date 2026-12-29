@@ -12,6 +12,7 @@ import { ResultadosForm, type CategoriaClasificacion } from "./resultados-form";
 import { filaVacia, type FilaResultado } from "./fila-resultado";
 import { DocumentoActual } from "./documento-actual";
 import { GanadoresPremiosForm } from "./ganadores-premios-form";
+import { participantesDesdeClasificacion, sugerirGanadores } from "@/lib/premios/sugerir-ganadores";
 import { PosicionesLigaForm } from "./posiciones-liga-form";
 import { ClasificacionGeneralToggle } from "./clasificacion-general-toggle";
 import { adivinarCategoriaPublicacion, ordenCategoriaClasificacion } from "@/lib/resultados/categorias";
@@ -132,7 +133,28 @@ export default async function AdminResultadosPage({
         premiosHoyo={torneo.premios_hoyo}
         ganadoresIniciales={torneo.premios_ganadores}
         confirmados={confirmados}
-        sugerenciasPosicion={sugerenciasPosicion}
+        sugeridos={sugerirGanadores({
+          premios: torneo.premios,
+          stableford: torneo.formato_puntuacion === "stableford",
+          actuales: torneo.premios_ganadores,
+          // Con clasificación guardada, por puntos/golpes; si solo hay un
+          // PDF/foto subido, por el puesto que se leyó de él.
+          participantes:
+            (resultados ?? []).length > 0
+              ? participantesDesdeClasificacion(
+                  resultados ?? [],
+                  confirmados,
+                  torneo.formato_puntuacion === "stableford",
+                )
+              : confirmados.map((c) => ({
+                  nombre: c.nombreCompleto,
+                  handicap: c.handicap,
+                  sexo: c.sexo,
+                  valor: null,
+                  posicion: sugerenciasPosicion[c.inscripcionId] ?? null,
+                  excluido: false,
+                })),
+        })}
       />
 
       {torneo.liga_pool_id ? (

@@ -9,6 +9,7 @@ import { leerPremiosDesdeFormData, leerPremiosHoyoDesdeFormData } from "@/lib/pr
 import { obtenerInscritosConfirmadosParaResultados } from "@/lib/data/resultados";
 import { esCategoriaClasificacion } from "@/lib/resultados/categorias";
 import type { CategoriaClasificacionPdf } from "@/types/database";
+import { participantesDesdeClasificacion, sugerirGanadores } from "@/lib/premios/sugerir-ganadores";
 
 export type EstadoDocumento = { ok: boolean; error: string | null };
 
@@ -86,7 +87,7 @@ export async function guardarResultados(
 
   const { data: torneo } = await supabase
     .from("torneos")
-    .select("id, liga_pool_id, slug")
+    .select("id, liga_pool_id, slug, formato_puntuacion, premios, premios_ganadores")
     .eq("id", torneoId)
     .maybeSingle();
   if (!torneo) return { ok: false, error: "Torneo no encontrado." };
@@ -132,6 +133,30 @@ export async function guardarResultados(
     if (error) return { ok: false, error: error.message };
   }
 
+  // Al publicar la clasificación, el cuadro de honor se rellena solo con los
+  // ganadores que se deducen de ella (categorías por hándicap, damas...),
+  // sin pisar los que el organizador ya eligió. Los premios por hoyo quedan
+  // para elegirlos a mano.
+  if (publicar && torneo.premios.length > 0) {
+    const confirmados = await obtenerInscritosConfirmadosParaResultados(torneoId);
+    const sugeridos = sugerirGanadores({
+      premios: torneo.premios,
+      stableford: torneo.formato_puntuacion === "stableford",
+      actuales: torneo.premios_ganadores,
+      participantes: participantesDesdeClasificacion(
+        filas,
+        confirmados,
+        torneo.formato_puntuacion === "stableford",
+      ),
+    });
+    if (Object.keys(sugeridos).length > 0) {
+      await supabase
+        .from("torneos")
+        .update({ premios_ganadores: { ...torneo.premios_ganadores, ...sugeridos } })
+        .eq("id", torneoId);
+    }
+  }
+
   if (publicar) {
     await supabase
       .from("resultados_pdf_uploads")
@@ -146,6 +171,7 @@ export async function guardarResultados(
 
   revalidatePath(`/admin/torneos/${torneoId}/resultados`);
   revalidatePath(`/torneos`);
+  revalidatePath(`/torneos/${torneo.slug}`);
   revalidatePath(`/torneos/${torneo.slug}/clasificacion`);
   return { ok: true, error: null };
 }

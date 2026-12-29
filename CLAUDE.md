@@ -221,6 +221,16 @@ decides whether the scoring column is Stableford points (higher wins) or strokes
 matches the format (lowest handicap wins Stableford ties, highest wins stroke-play ties),
 computed per handicap category when the tournament defines categories.
 
+The manual results table derives `posicion` itself: as soon as a publication category has
+scores, positions come from them (same tie-break as above) and the input is `readOnly`; only
+a category with no scores at all (e.g. rows read from a PDF with just positions) keeps
+hand-typed positions. Publishing the table also auto-fills the honor board
+(`src/lib/premios/sugerir-ganadores.ts`): each category prize gets the winner deduced from
+the scores, respecting the category's handicap range, damas/caballeros in its name and the
+place in the prize name ("1er", "2da", "segunda"...), but only for prizes still empty —
+never over a winner the organizer chose. Per-hole prizes, Scratch in Stableford and Senior
+have no data and stay manual. Prizes are cumulative (one player can win several).
+
 A tournament's prize structure has two independent shapes in `torneos`: `premios` (an
 array of handicap-range categories, each with its own prize list) and `premios_hoyo`
 (flat list of per-hole prizes like longest drive / closest-to-pin, no handicap category).

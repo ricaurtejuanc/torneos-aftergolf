@@ -44,6 +44,74 @@ export interface CategoriaClasificacion {
   handicapHasta: number | null;
 }
 
+/**
+ * Posición de cada jugador dentro de su categoría de publicación a partir de
+ * su puntuación: más puntos stableford primero, menos golpes primero en el
+ * resto de formatos. En empate decide el hándicap: el más bajo gana en
+ * stableford, el más alto en el resto. Solo un empate exacto (misma
+ * puntuación y mismo hándicap) comparte posición. Retirados, no presentados
+ * o sin puntuación se quedan sin posición.
+ *
+ * Una categoría en la que nadie tiene puntuación todavía (por ejemplo, filas
+ * que vienen de un PDF/foto con solo el puesto) no entra en `categoriasConPuntuacion`:
+ * ahí se respeta la posición escrita a mano.
+ */
+function calcularPosiciones(
+  filas: FilaResultado[],
+  columna: "puntos" | "golpes",
+): { posiciones: Map<number, number>; categoriasConPuntuacion: Set<string> } {
+  const stableford = columna === "puntos";
+  const grupos = new Map<string, FilaResultado[]>();
+  for (const f of filas) {
+    const grupo = grupos.get(f.categoria);
+    if (grupo) grupo.push(f);
+    else grupos.set(f.categoria, [f]);
+  }
+
+  const posiciones = new Map<number, number>();
+  const categoriasConPuntuacion = new Set<string>();
+
+  for (const [categoria, grupo] of grupos) {
+    const clasificables = grupo
+      .map((f) => {
+        const hcpRaw = parseFloat(f.handicap.replace(",", "."));
+        return {
+          fila: f,
+          valor: parseFloat(f[columna].replace(",", ".")),
+          handicap: Number.isNaN(hcpRaw) ? null : hcpRaw,
+        };
+      })
+      .filter((f) => f.fila.estadoJuego === "" && !Number.isNaN(f.valor));
+    if (clasificables.length === 0) continue;
+    categoriasConPuntuacion.add(categoria);
+
+    clasificables.sort((a, b) => {
+      const diferencia = stableford ? b.valor - a.valor : a.valor - b.valor;
+      if (diferencia !== 0) return diferencia;
+      // Sin hándicap conocido, pierde el desempate frente a quien sí lo
+      // tiene (no se puede aplicar la regla sin ese dato).
+      const hcpA = a.handicap ?? (stableford ? Infinity : -Infinity);
+      const hcpB = b.handicap ?? (stableford ? Infinity : -Infinity);
+      return stableford ? hcpA - hcpB : hcpB - hcpA;
+    });
+
+    let posicionActual = 0;
+    let valorAnterior: number | null = null;
+    let handicapAnterior: number | null = null;
+    clasificables.forEach((c, indice) => {
+      const empatado = valorAnterior === c.valor && handicapAnterior === c.handicap;
+      if (!empatado) {
+        posicionActual = indice + 1;
+        valorAnterior = c.valor;
+        handicapAnterior = c.handicap;
+      }
+      posiciones.set(c.fila.key, posicionActual);
+    });
+  }
+
+  return { posiciones, categoriasConPuntuacion };
+}
+
 export function ResultadosForm({
   torneoId,
   formatoPuntuacion,
@@ -86,68 +154,16 @@ export function ResultadosForm({
   const columnaPrincipal = formatoPuntuacion === "stableford" ? "puntos" : "golpes";
   const nombreColumnaXls = columnaPrincipal === "puntos" ? "puntos Stableford" : "golpes";
 
-  // Calcula la posición de cada jugador dentro de su categoría de
-  // publicación a partir de su puntuación: más puntos stableford primero,
-  // menos golpes primero en el resto de formatos. En caso de empate en
-  // puntuación decide el hándicap: el más bajo gana en stableford, el más
-  // alto gana en el resto de formatos. Solo un empate exacto (misma
-  // puntuación y mismo hándicap) comparte posición. Retirados, no
-  // presentados o sin puntuación todavía se quedan sin posición.
-  function generarClasificacion() {
-    const stableford = columnaPrincipal === "puntos";
-
-    const grupos = new Map<string, FilaResultado[]>();
-    for (const f of filas) {
-      const grupo = grupos.get(f.categoria);
-      if (grupo) grupo.push(f);
-      else grupos.set(f.categoria, [f]);
-    }
-
-    const posicionPorKey = new Map<number, number>();
-
-    for (const grupo of grupos.values()) {
-      const clasificables = grupo
-        .map((f) => {
-          const hcpRaw = parseFloat(f.handicap.replace(",", "."));
-          return {
-            fila: f,
-            valor: parseFloat(f[columnaPrincipal].replace(",", ".")),
-            handicap: Number.isNaN(hcpRaw) ? null : hcpRaw,
-          };
-        })
-        .filter((f) => f.fila.estadoJuego === "" && !Number.isNaN(f.valor));
-
-      clasificables.sort((a, b) => {
-        const diferencia = stableford ? b.valor - a.valor : a.valor - b.valor;
-        if (diferencia !== 0) return diferencia;
-        // Sin hándicap conocido, pierde el desempate frente a quien sí lo
-        // tiene (no se puede aplicar la regla sin ese dato).
-        const hcpA = a.handicap ?? (stableford ? Infinity : -Infinity);
-        const hcpB = b.handicap ?? (stableford ? Infinity : -Infinity);
-        return stableford ? hcpA - hcpB : hcpB - hcpA;
-      });
-
-      let posicionActual = 0;
-      let valorAnterior: number | null = null;
-      let handicapAnterior: number | null = null;
-      clasificables.forEach((c, indice) => {
-        const empatado = valorAnterior === c.valor && handicapAnterior === c.handicap;
-        if (!empatado) {
-          posicionActual = indice + 1;
-          valorAnterior = c.valor;
-          handicapAnterior = c.handicap;
-        }
-        posicionPorKey.set(c.fila.key, posicionActual);
-      });
-    }
-
-    setFilas((prev) =>
-      prev.map((f) => ({
-        ...f,
-        posicion: posicionPorKey.has(f.key) ? String(posicionPorKey.get(f.key)) : "",
-      })),
-    );
-  }
+  // El orden se genera solo: en cuanto una categoría tiene puntuaciones, la
+  // posición sale de ellas y no se escribe a mano.
+  const { posiciones, categoriasConPuntuacion } = calcularPosiciones(filas, columnaPrincipal);
+  const posicionAutomatica = (fila: FilaResultado) => categoriasConPuntuacion.has(fila.categoria);
+  const posicionDe = (fila: FilaResultado) =>
+    posicionAutomatica(fila)
+      ? posiciones.has(fila.key)
+        ? String(posiciones.get(fila.key))
+        : ""
+      : fila.posicion;
 
   // Exporta la tabla actual a un XLS para rellenarlo fuera de la app (ej.
   // en el campo, sin buena conexión) y volver a subirlo con "Subir XLS".
@@ -155,7 +171,7 @@ export function ResultadosForm({
     const XLSX = await import("xlsx");
     const datos = filas.map((fila) => ({
       id_torneo: torneoId,
-      posición: fila.posicion,
+      posición: posicionDe(fila),
       categoría: etiquetaCategoriaClasificacion[fila.categoria],
       nombre: fila.nombreMostrado,
       licencia: fila.licenciaFederativa,
@@ -356,13 +372,17 @@ export function ResultadosForm({
                 {grupo.filas.map((fila) => (
                   <tr key={fila.key} className="border-b border-ajag-gris-100 last:border-0">
                     <td className="py-1.5 pr-2">
+                      {/* readOnly (nunca disabled): la posición tiene que
+                          enviarse con el resto de columnas de la fila. */}
                       <input
                         name="posicion"
                         type="number"
                         min={1}
-                        value={fila.posicion}
+                        value={posicionDe(fila)}
+                        readOnly={posicionAutomatica(fila)}
+                        title={posicionAutomatica(fila) ? "Se calcula sola a partir de la puntuación" : undefined}
                         onChange={(e) => actualizarFila(fila.key, "posicion", e.target.value)}
-                        className="w-16 rounded-lg border border-ajag-gris-200 px-2 py-1.5 text-sm outline-none focus:border-ajag-verde-600"
+                        className="w-16 rounded-lg border border-ajag-gris-200 px-2 py-1.5 text-sm outline-none focus:border-ajag-verde-600 read-only:border-transparent read-only:bg-ajag-verde-50 read-only:font-semibold read-only:text-ajag-verde-900"
                       />
                     </td>
                     <td className="py-1.5 pr-2">
@@ -489,19 +509,12 @@ export function ResultadosForm({
         >
           <Plus size={16} /> Añadir fila
         </button>
-        <button
-          type="button"
-          onClick={generarClasificacion}
-          className="flex w-fit items-center gap-1.5 rounded-full bg-ajag-oro-500/20 px-3 py-1.5 text-sm font-medium text-ajag-oro-700 hover:bg-ajag-oro-500/30"
-        >
-          Generar clasificación
-        </button>
       </div>
       <p className="-mt-3 text-xs text-ajag-gris-500">
-        Calcula la posición dentro de cada categoría a partir de{" "}
-        {columnaPrincipal === "puntos" ? "los puntos" : "los golpes"}; en empates gana el
-        hándicap {columnaPrincipal === "puntos" ? "más bajo" : "más alto"}. Los retirados, no
-        presentados o sin puntuación quedan sin posición. Revisa antes de guardar.
+        Solo tienes que escribir {columnaPrincipal === "puntos" ? "los puntos Stableford" : "los golpes"}: la
+        posición de cada jugador dentro de su categoría se calcula sola. En empates gana el hándicap{" "}
+        {columnaPrincipal === "puntos" ? "más bajo" : "más alto"}; los retirados, no presentados o sin
+        puntuación quedan sin posición.
       </p>
 
       {estadoBorrador.error ? (
