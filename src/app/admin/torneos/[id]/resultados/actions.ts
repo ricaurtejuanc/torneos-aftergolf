@@ -10,6 +10,7 @@ import { obtenerInscritosConfirmadosParaResultados } from "@/lib/data/resultados
 import { esCategoriaClasificacion } from "@/lib/resultados/categorias";
 import type { CategoriaClasificacionPdf } from "@/types/database";
 import { participantesDesdeClasificacion, sugerirGanadores } from "@/lib/premios/sugerir-ganadores";
+import { avisarParticipantes } from "@/lib/data/avisos";
 
 export type EstadoDocumento = { ok: boolean; error: string | null };
 
@@ -62,7 +63,12 @@ export async function subirDocumento(
   return { ok: true, error: null };
 }
 
-export type EstadoResultados = { ok: boolean; error: string | null };
+export type EstadoResultados = {
+  ok: boolean;
+  error: string | null;
+  /** Resultado del aviso por email a los participantes, si se pidió. */
+  aviso?: { ok: boolean; mensaje: string } | null;
+};
 
 export async function guardarResultados(
   torneoId: string,
@@ -186,11 +192,17 @@ export async function guardarResultados(
     await recalcularClasificacionGlobal(torneo.liga_pool_id);
   }
 
+  // Aviso por email a los participantes, solo si se publica y se marcó.
+  const aviso =
+    publicar && formData.get("avisar_participantes") === "on"
+      ? await avisarParticipantes(supabase, torneoId, "clasificacion")
+      : null;
+
   revalidatePath(`/admin/torneos/${torneoId}/resultados`);
   revalidatePath(`/torneos`);
   revalidatePath(`/torneos/${torneo.slug}`);
   revalidatePath(`/torneos/${torneo.slug}/clasificacion`);
-  return { ok: true, error: null };
+  return { ok: true, error: null, aviso };
 }
 
 export async function publicarDocumento(torneoId: string, documentoId: string) {

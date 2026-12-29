@@ -209,7 +209,12 @@ must manage its own transient UI state, not receive a setter from the server.
   (`OrganizadorEmailInfo`), but the envelope address stays the one verified SMTP account —
   most providers reject/spam-flag a From address outside the authenticated domain, so
   don't try to send "as" an arbitrary organizador's own address without a real per-tenant
-  SMTP credential.
+  SMTP credential. Mass notices ("ya están los horarios / la clasificación",
+  `enviarEmailAvisoPublicacion` via `src/lib/data/avisos.ts`) go as one generic email in BCC
+  batches of 50, never one send per player (a server action would time out with a full
+  field) and never with recipients visible to each other. They are opt-in per publish: a
+  checkbox next to publishing tee times or the classification, pre-ticked only the first
+  time so a correction-and-republish doesn't re-mail everyone.
 
 ### Tournament results & standings
 

@@ -311,6 +311,7 @@ function TablaResultados({
       filasIniciales={filasIniciales}
       hayPremios={hayPremios}
       premiosAcumulables={premiosAcumulables}
+      publicada={resultados.length > 0 && resultados.every((r) => r.estado === "publicado")}
     />
   );
 }

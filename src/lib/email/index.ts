@@ -256,6 +256,70 @@ export async function enviarEmailInscripcionCancelada(args: {
   return await enviar(args.destinatario, `Inscripción cancelada: ${args.torneoNombre}`, html, args.organizador);
 }
 
+/**
+ * Aviso a todos los participantes de un torneo de que ya están publicados
+ * los horarios de salida o la clasificación. Un solo email genérico en copia
+ * oculta (por tandas): rápido aunque haya muchos inscritos (no uno a uno,
+ * que en una función de Vercel podría pasarse de tiempo) y sin que nadie vea
+ * la dirección de los demás. Devuelve a cuántos se ha enviado.
+ */
+export async function enviarEmailAvisoPublicacion(args: {
+  destinatarios: string[];
+  tipo: "horarios" | "clasificacion";
+  torneoNombre: string;
+  torneoFecha: string;
+  url: string;
+  organizador?: OrganizadorEmailInfo | null;
+}): Promise<{ enviados: number; fallidos: number }> {
+  const transporte = obtenerTransporte();
+  if (!transporte || args.destinatarios.length === 0) {
+    return { enviados: 0, fallidos: args.destinatarios.length };
+  }
+  const esHorarios = args.tipo === "horarios";
+  const titulo = esHorarios ? "Ya están los horarios de salida" : "Ya está la clasificación";
+  const asunto = `${esHorarios ? "Horarios de salida" : "Clasificación"}: ${args.torneoNombre}`;
+  const html = envoltorio(
+    titulo,
+    `
+      <p style="color: #1f4d33; font-size: 14px; line-height: 1.5;">
+        ${
+          esHorarios
+            ? `Ya están publicados los horarios de salida de <strong>${escapeHtml(args.torneoNombre)}</strong> (${formatearFecha(args.torneoFecha)}). Consulta tu hora y tu grupo.`
+            : `Ya está publicada la clasificación de <strong>${escapeHtml(args.torneoNombre)}</strong> (${formatearFecha(args.torneoFecha)}). ¡Gracias por participar!`
+        }
+      </p>
+      <p style="text-align: center; margin: 20px 0 8px;">
+        <a href="${args.url}" style="display: inline-block; background: #1f4d33; color: #ffffff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 600;">
+          ${esHorarios ? "Ver horarios" : "Ver clasificación"}
+        </a>
+      </p>
+    `,
+    args.organizador,
+  );
+
+  const TANDA = 50;
+  let enviados = 0;
+  let fallidos = 0;
+  for (let i = 0; i < args.destinatarios.length; i += TANDA) {
+    const tanda = args.destinatarios.slice(i, i + TANDA);
+    try {
+      await transporte.sendMail({
+        from: remitente(args.organizador),
+        to: DIRECCION_ENVIO,
+        bcc: tanda,
+        replyTo: args.organizador?.email_contacto ?? undefined,
+        subject: asunto,
+        html,
+      });
+      enviados += tanda.length;
+    } catch (err) {
+      console.error("Error enviando aviso de publicación:", err);
+      fallidos += tanda.length;
+    }
+  }
+  return { enviados, fallidos };
+}
+
 export async function enviarEmailNuevaConsulta(args: {
   nombre: string;
   email: string;

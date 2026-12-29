@@ -12,6 +12,7 @@ import {
   type JugadorParaSalida,
 } from "@/lib/salidas/generar";
 import type { ModoAsignacionSalida, ModoSalida } from "@/types/database";
+import { avisarParticipantes, type ResultadoAviso } from "@/lib/data/avisos";
 
 export type EstadoGenerarSalidas = { ok: boolean; error: string | null };
 
@@ -349,9 +350,13 @@ export async function autocompletarPorHandicap(torneoId: string): Promise<Estado
   return { ok: true };
 }
 
-export async function publicarSalidas(torneoId: string, salidaId: string) {
+export async function publicarSalidas(
+  torneoId: string,
+  salidaId: string,
+  avisar = false,
+): Promise<ResultadoAviso | null> {
   const admin = await getUsuarioAdmin();
-  if (!admin) return;
+  if (!admin) return null;
 
   const supabase = await createClient();
   await supabase
@@ -361,6 +366,15 @@ export async function publicarSalidas(torneoId: string, salidaId: string) {
 
   revalidatePath(`/admin/torneos/${torneoId}/salidas`);
   revalidatePath(`/torneos`);
+  return avisar ? await avisarParticipantes(supabase, torneoId, "horarios") : null;
+}
+
+/** Reenvía el aviso de horarios publicados (por si no se marcó al publicar). */
+export async function avisarHorarios(torneoId: string): Promise<ResultadoAviso | null> {
+  const admin = await getUsuarioAdmin();
+  if (!admin) return null;
+  const supabase = await createClient();
+  return await avisarParticipantes(supabase, torneoId, "horarios");
 }
 
 export async function despublicarSalidas(torneoId: string, salidaId: string) {
