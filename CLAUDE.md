@@ -136,7 +136,11 @@ upserts with a natural key in it, never something that would duplicate data on a
 ### The `/cuenta` account area
 
 Player-facing profile at `/cuenta`, three tabs (Mis Datos / Mis Inscripciones / Mis
-Rondas) rendered by `CuentaTabs` (`src/app/cuenta/tabs.tsx`). **Gotcha that already broke
+Rondas) rendered by `CuentaTabs` (`src/app/cuenta/tabs.tsx`). Each active inscription of a
+tournament not yet played has a "Juego con…" editor (`juega-con-editor.tsx` →
+`actualizarJuegaCon`) to set `juega_con_licencias` after registering; the tee-sheet
+generator groups in both directions, so it's enough that one of the two players lists the
+other. **Gotcha that already broke
 production once**: `CuentaTabs` is a Client Component, but the active-tab state must be
 owned *inside* it (`useState`, seeded from a `defaultTab` prop) — a Server Component like
 `cuenta/page.tsx` cannot pass an event-handler prop (e.g. `onTabChange={() => {}}`) to a

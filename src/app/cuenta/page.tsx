@@ -149,6 +149,7 @@ export default async function CuentaPage({
                   <PedidosList
                     pedidos={pedidos as unknown as ComponentProps<typeof PedidosList>["pedidos"]}
                     bizumNumero={bizumNumero}
+                    hoy={new Date().toISOString().slice(0, 10)}
                   />
                 ) : listaEspera && listaEspera.length > 0 ? null : (
                   <div className="card-ajag p-6 text-sm text-ajag-gris-500">

@@ -274,7 +274,9 @@ export function InscripcionForm({
               <p className="text-xs text-ajag-gris-500">
                 Indica la licencia federativa de con quién quieres jugar. El
                 organizador intentará agruparos, pero puede requerir ajustes
-                según el criterio de handicap del torneo.
+                según el criterio de handicap del torneo. Si aún no se ha
+                inscrito, no pasa nada: basta con que uno de los dos lo indique,
+                y con cuenta puedes añadirlo después desde Mi cuenta.
               </p>
               {acompanantes.map((key) => (
                 <div key={key} className="flex items-center gap-2">
