@@ -97,10 +97,29 @@ export function sugerirGanadores(args: {
   participantes: ParticipantePremio[];
   stableford: boolean;
   actuales: Record<string, string[]>;
+  /** false = un jugador solo gana un premio de categoría: el siguiente
+   * premio pasa al siguiente clasificado. Se reparte en el orden en que el
+   * organizador puso las categorías y sus premios. Por defecto, acumulables. */
+  acumulables?: boolean;
 }): Record<string, string[]> {
   const { premios, stableford, actuales } = args;
+  const acumulables = args.acumulables ?? true;
   const validos = args.participantes.filter((p) => !p.excluido);
   const sugeridos: Record<string, string[]> = {};
+  // Quién tiene ya un premio y en qué categoría (elegido a mano o repartido
+  // antes en este mismo bucle). Sin premios acumulables, quien ganó en OTRA
+  // categoría no opta a este; dentro de la misma categoría los puestos son
+  // los de siempre (1º, 2º...). Los premios por hoyo (hoyo-N) van aparte.
+  const categoriaDelPremiado = new Map<string, number>();
+  for (const [clave, nombres] of Object.entries(actuales)) {
+    if (clave.startsWith("hoyo-")) continue;
+    const indiceCategoria = Number(clave.split("-")[0]);
+    for (const nombre of nombres) {
+      if (nombre.trim() && !categoriaDelPremiado.has(nombre.trim())) {
+        categoriaDelPremiado.set(nombre.trim(), indiceCategoria);
+      }
+    }
+  }
 
   premios.forEach((cat, indiceCategoria) => {
     const sexoCategoria = filtroSexo(cat.nombre);
@@ -112,15 +131,33 @@ export function sugerirGanadores(args: {
       const sexo = filtroSexo(nombrePremio) ?? sexoCategoria;
       const candidatos = ordenar(
         validos.filter(
-          (p) => enRangoHandicap(cat, p.handicap) && (sexo == null || p.sexo === sexo),
+          (p) =>
+            enRangoHandicap(cat, p.handicap) &&
+            (sexo == null || p.sexo === sexo) &&
+            (acumulables ||
+              (categoriaDelPremiado.get(p.nombre) ?? indiceCategoria) === indiceCategoria),
         ),
         stableford,
       );
       // Sin puesto en el nombre: el primer premio de la categoría (o uno
       // por sexo, como "Mejor dama") es para el primero.
       const puesto = detectarPosicion(nombrePremio) ?? (indicePremio === 0 || sexo ? 1 : null);
-      const ganador = puesto != null ? candidatos[puesto - 1] : undefined;
-      if (ganador) sugeridos[clave] = [ganador.nombre];
+      let indice = puesto != null ? puesto - 1 : -1;
+      // Sin premios acumulables, si al del puesto ya le tocó otro premio de
+      // esta misma categoría (por ejemplo, Scratch y Mejor dama), pasa al
+      // siguiente que aún no tenga ninguno.
+      if (!acumulables && indice >= 0) {
+        while (indice < candidatos.length && categoriaDelPremiado.has(candidatos[indice].nombre)) {
+          indice += 1;
+        }
+      }
+      const ganador = indice >= 0 ? candidatos[indice] : undefined;
+      if (ganador) {
+        sugeridos[clave] = [ganador.nombre];
+        if (!categoriaDelPremiado.has(ganador.nombre)) {
+          categoriaDelPremiado.set(ganador.nombre, indiceCategoria);
+        }
+      }
     });
   });
 
