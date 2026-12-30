@@ -11,10 +11,17 @@ const claseBotonInactivo =
 export function ClasificacionGeneralToggle({
   hayDocumento,
   hayTabla,
+  esDeLiga,
   documentoUploader,
   tablaManual,
 }: {
   hayDocumento: boolean;
+  /**
+   * El torneo puntúa para una liga/pool: se enseñan a la vez el PDF/foto
+   * (lo que ven los jugadores) y la tabla (lo que suma en la liga), en vez
+   * de elegir uno de los dos.
+   */
+  esDeLiga: boolean;
   /** Ya hay una clasificación guardada a mano: se abre directamente para editarla. */
   hayTabla: boolean;
   documentoUploader: ReactNode;
@@ -23,6 +30,34 @@ export function ClasificacionGeneralToggle({
   const [modo, setModo] = useState<"pdf" | "manual" | null>(
     hayTabla ? "manual" : hayDocumento ? "pdf" : null,
   );
+
+  if (esDeLiga) {
+    return (
+      <div className="mb-6 flex flex-col gap-6">
+        <section>
+          <h2 className="font-display text-base font-semibold text-ajag-verde-900">
+            1. Clasificación oficial (PDF o foto) <span className="font-normal text-ajag-gris-500">· opcional</span>
+          </h2>
+          <p className="mb-3 text-xs text-ajag-gris-500">
+            Si el club te da la clasificación en PDF o foto, súbela: es lo que verán los jugadores
+            en la clasificación del torneo. Además, se usa para precargar la tabla de abajo.
+          </p>
+          {documentoUploader}
+        </section>
+        <section>
+          <h2 className="font-display text-base font-semibold text-ajag-verde-900">
+            2. Resultados para la liga / pool
+          </h2>
+          <p className="mb-3 text-xs text-ajag-gris-500">
+            Este torneo puntúa para una liga o pool: rellena o revisa el resultado de cada
+            jugador y publícalo para que sume en su clasificación. Si has subido un PDF o foto,
+            los jugadores ven ese documento; si no, ven esta tabla.
+          </p>
+          {tablaManual}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="mb-6">

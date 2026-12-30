@@ -247,7 +247,10 @@ must manage its own transient UI state, not receive a setter from the server.
 
 Results have two independent input paths that converge on the same `resultados` table:
 manual entry (`src/app/admin/torneos/[id]/resultados/resultados-form.tsx`) and PDF/photo
-upload + parsing. The manual table also supports round-tripping through XLSX (download
+upload + parsing. For a normal tournament the admin picks one (`ClasificacionGeneralToggle`);
+for a tournament in a liga/pool both are shown at once — the PDF/photo is what players see,
+the table (prefilled from the PDF) is what feeds the league, since `recalcular.ts` only reads
+published `resultados` rows, never documents. The manual table also supports round-tripping through XLSX (download
 current rows, edit offline, re-upload to bulk-update by `licencia_federativa`) — useful
 when scoring happens away from a reliable connection. A tournament's `formato_puntuacion`
 (stableford/medal_play/mejor_bola/scramble/matchplay) plus `modo_juego`
