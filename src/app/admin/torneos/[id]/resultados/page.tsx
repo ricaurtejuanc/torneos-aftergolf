@@ -117,6 +117,7 @@ export default async function AdminResultadosPage({
       <ClasificacionGeneralToggle
         hayDocumento={documentosOrdenados.length > 0}
         hayTabla={(resultados ?? []).length > 0}
+        esDeLiga={torneo.liga_pool_id != null}
         documentoUploader={
           <div className="flex flex-col gap-4">
             <DocumentoUploader
