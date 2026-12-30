@@ -153,12 +153,13 @@ export default async function AdminSalidasPage({
           <VisualizarPantalla href={`/torneos/${torneo.slug}/salidas`} vistaPrevia />
         ) : null}
         {salida ? (
-          <PublicarButton
-            torneoId={id}
-            salidaId={salida.id}
-            estado={salida.estado}
-            yaPublicadoAntes={salida.publicado_at != null}
-          />
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-medium ${
+              salida.estado === "publicado" ? "bg-ajag-verde-700 text-white" : "bg-ajag-gris-100 text-ajag-verde-900"
+            }`}
+          >
+            {salida.estado === "publicado" ? "Publicado" : "Borrador"}
+          </span>
         ) : null}
         </div>
       </div>
@@ -201,6 +202,14 @@ export default async function AdminSalidasPage({
             nombresPorLicencia={nombresPorLicencia}
             horaPorDefecto={horaSiguienteGrupo(grupos, torneo.hora_inicio)}
           />
+          <div className="mt-6">
+            <PublicarButton
+              torneoId={id}
+              salidaId={salida.id}
+              estado={salida.estado}
+              yaPublicadoAntes={salida.publicado_at != null}
+            />
+          </div>
         </div>
       ) : null}
     </div>
