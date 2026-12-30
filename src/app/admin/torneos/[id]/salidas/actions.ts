@@ -297,14 +297,6 @@ export async function publicarSalidas(
   return avisar ? await avisarParticipantes(supabase, torneoId, "horarios") : null;
 }
 
-/** Reenvía el aviso de horarios publicados (por si no se marcó al publicar). */
-export async function avisarHorarios(torneoId: string): Promise<ResultadoAviso | null> {
-  const admin = await getUsuarioAdmin();
-  if (!admin) return null;
-  const supabase = await createClient();
-  return await avisarParticipantes(supabase, torneoId, "horarios");
-}
-
 export async function despublicarSalidas(torneoId: string, salidaId: string) {
   const admin = await getUsuarioAdmin();
   if (!admin) return;
