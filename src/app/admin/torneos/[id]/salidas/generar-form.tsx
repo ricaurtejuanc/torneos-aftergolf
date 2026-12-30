@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { generarSalidas, type EstadoGenerarSalidas } from "./actions";
+import { calcularTamanosGrupos, contarSlotsShotgun } from "@/lib/salidas/generar";
 import type { ModoAsignacionSalida, ModoSalida, Salida } from "@/types/database";
 
 const TODOS_LOS_HOYOS = Array.from({ length: 18 }, (_, i) => i + 1);
@@ -48,6 +49,25 @@ export function GenerarSalidasForm({
     : new Set<number>();
   const [hoyosDoblados, setHoyosDoblados] = useState<Set<number>>(hoyosDobladosIniciales);
 
+  const [criterio, setCriterio] = useState<ModoAsignacionSalida>(
+    salidaExistente?.modo_asignacion ?? modoAsignacionDefecto,
+  );
+
+  // Grupos que hacen falta para los inscritos (de 3 a 4 jugadores).
+  const gruposNecesarios = nJugadoresConfirmados > 0 ? calcularTamanosGrupos(nJugadoresConfirmados).length : 0;
+  const huecosElegidos = contarSlotsShotgun({
+    hoyosSalida: [...hoyosSalida],
+    hoyosDoblados: [...hoyosDoblados],
+  });
+
+  // Sugerencia a tiro: un tee por grupo, del 1 en adelante; si hay más
+  // grupos que hoyos, se doblan los primeros.
+  function aplicarSugerencia() {
+    const n = gruposNecesarios;
+    setHoyosSalida(new Set(TODOS_LOS_HOYOS.slice(0, Math.min(n, 18))));
+    setHoyosDoblados(new Set(TODOS_LOS_HOYOS.slice(0, Math.max(0, n - 18))));
+  }
+
   function alternar(set: Set<number>, valor: number): Set<number> {
     const copia = new Set(set);
     if (copia.has(valor)) copia.delete(valor);
@@ -74,7 +94,7 @@ export function GenerarSalidasForm({
       ) : null}
 
       <div>
-        <span className="text-sm font-medium text-ajag-verde-900">Modo de salida</span>
+        <span className="text-sm font-medium text-ajag-verde-900">1. Formato de salida</span>
         <div className="mt-1 flex flex-nowrap gap-4 overflow-x-auto">
           <label className="flex shrink-0 items-center gap-2 text-sm text-ajag-gris-500">
             <input
@@ -109,26 +129,9 @@ export function GenerarSalidasForm({
         </div>
       </div>
 
-      <div>
-        <label htmlFor="modo_asignacion" className="block text-sm font-medium text-ajag-verde-900">
-          Criterio de agrupación
-        </label>
-        <select
-          id="modo_asignacion"
-          name="modo_asignacion"
-          defaultValue={salidaExistente?.modo_asignacion ?? modoAsignacionDefecto}
-          className="mt-1 w-full max-w-sm rounded-xl border border-ajag-gris-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-ajag-verde-600"
-        >
-          <option value="manual">Personalizado (coloco primero los grupos organizados)</option>
-          <option value="handicap">Automático por hándicap</option>
-          <option value="mixto">Mezcla de niveles</option>
-        </select>
-        <p className="mt-1 text-xs text-ajag-gris-500">
-          Recomendado: elige Personalizado, coloca a mano los grupos ya organizados y luego
-          pulsa &quot;Autocompletar por hándicap&quot; más abajo para rellenar el resto.
-        </p>
-      </div>
-
+      <p className="-mb-2 text-sm font-medium text-ajag-verde-900">
+        2. {modo === "consecutivo" ? "Hora, intervalo y tee de salida" : "Hora y tees de salida"}
+      </p>
       {modo === "consecutivo" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -198,10 +201,25 @@ export function GenerarSalidasForm({
           <div>
             <span className="text-sm font-medium text-ajag-verde-900">Hoyos de salida</span>
             {nJugadoresConfirmados > 0 ? (
-              <p className="mt-0.5 text-xs text-ajag-gris-500">
-                {nJugadoresConfirmados} inscritos, necesitas{" "}
-                {Math.ceil(nJugadoresConfirmados / 4)} tees.
-              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-2 rounded-xl bg-ajag-verde-50 px-3 py-2 text-xs text-ajag-verde-900">
+                <span>
+                  Con {nJugadoresConfirmados} inscritos te sugerimos <strong>{gruposNecesarios} tees</strong>{" "}
+                  ({gruposNecesarios} grupos de 3 o 4).
+                </span>
+                <button
+                  type="button"
+                  onClick={aplicarSugerencia}
+                  className="rounded-full bg-ajag-verde-700 px-3 py-1 font-medium text-white hover:bg-ajag-verde-600"
+                >
+                  Usar sugerencia
+                </button>
+                <span className={huecosElegidos < gruposNecesarios ? "text-ajag-rojo-600" : "text-ajag-gris-500"}>
+                  Elegidos: {huecosElegidos}
+                  {huecosElegidos < gruposNecesarios
+                    ? ` (faltan ${gruposNecesarios - huecosElegidos}; marca más tees o dobla alguno)`
+                    : ""}
+                </span>
+              </div>
             ) : null}
             <div className="mt-1.5 grid grid-cols-6 gap-1.5 sm:grid-cols-9">
               {TODOS_LOS_HOYOS.map((hoyo) => (
@@ -252,6 +270,47 @@ export function GenerarSalidasForm({
         </div>
       )}
 
+      <div>
+        <span className="text-sm font-medium text-ajag-verde-900">3. ¿Cómo se forman los grupos?</span>
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          {(
+            [
+              ["handicap", "Automático por hándicap", "Agrupa a jugadores de nivel parecido."],
+              ["mixto", "Mezcla de niveles", "Cada grupo con jugadores de hándicaps distintos."],
+              [
+                "manual",
+                "Manual",
+                modo === "consecutivo"
+                  ? "Crea los grupos vacíos con su hora y tee; arrastras tú a cada jugador."
+                  : "Crea un grupo vacío en cada tee elegido; arrastras tú a cada jugador.",
+              ],
+            ] as const
+          ).map(([valor, titulo, texto]) => (
+            <label
+              key={valor}
+              className="flex cursor-pointer flex-col gap-0.5 rounded-xl border border-ajag-gris-200 p-3 text-sm has-[:checked]:border-ajag-verde-600 has-[:checked]:bg-ajag-verde-50"
+            >
+              <span className="flex items-center gap-2 font-medium text-ajag-verde-900">
+                <input
+                  type="radio"
+                  name="modo_asignacion"
+                  value={valor}
+                  checked={criterio === valor}
+                  onChange={() => setCriterio(valor)}
+                  className="accent-ajag-verde-700"
+                />
+                {titulo}
+              </span>
+              <span className="text-xs text-ajag-gris-500">{texto}</span>
+            </label>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-ajag-gris-500">
+          Sea cual sea, después puedes arrastrar jugadores, cambiar el tee y la hora de cada grupo
+          y añadir o quitar grupos.
+        </p>
+      </div>
+
       {state.error ? <p className="text-sm text-ajag-rojo-600">{state.error}</p> : null}
 
       <button
@@ -259,7 +318,15 @@ export function GenerarSalidasForm({
         disabled={pending || nJugadoresConfirmados === 0}
         className="self-start rounded-xl bg-ajag-verde-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-ajag-verde-600 disabled:opacity-60"
       >
-        {pending ? "Generando..." : salidaExistente ? "Volver a generar" : "Generar cuadro"}
+        {pending
+          ? "Generando..."
+          : criterio === "manual"
+            ? salidaExistente
+              ? "Volver a crear los grupos vacíos"
+              : "Crear los grupos vacíos"
+            : salidaExistente
+              ? "Volver a generar"
+              : "Generar cuadro"}
       </button>
     </form>
   );

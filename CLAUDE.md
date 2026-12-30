@@ -168,9 +168,12 @@ must manage its own transient UI state, not receive a setter from the server.
   `/admin/torneos/[id]/salidas` (`grupos-grid.tsx`) the organizer drags players (or a
   "jugar con" block) between groups with optimistic UI, sets each group's own tee (hoyo
   1-18) and time, adds/removes groups (removing renumbers the rest, in two passes because
-  `(salida_id, numero_grupo)` is unique) and can start from an empty sheet with "Empezar a
-  mano" (`crearCuadroManual`). Per-player selects remain as the touch-screen fallback,
-  since HTML5 drag and drop doesn't work on most phones.
+  `(salida_id, numero_grupo)` is unique). The generate form asks in order: format
+  (consecutivo/shotgun/silencioso), then times and tees (for shotgun it suggests one tee per
+  needed group, `calcularTamanosGrupos`), then how to fill groups — handicap, mixed or
+  **manual**, which creates the empty groups (one per chosen tee/doubled slot in shotgun,
+  `contarSlotsShotgun`) for the organizer to drag players into. Per-player selects remain as
+  the touch-screen fallback, since HTML5 drag and drop doesn't work on most phones.
 - `resultados/extraer-pdf.ts` — parses an uploaded results PDF/photo (`pdf-parse`) into
   candidate rows, fuzzy-matched against confirmed entrants
   (`src/lib/data/resultados.ts` → `emparejarConInscritos`) to prefill the manual results

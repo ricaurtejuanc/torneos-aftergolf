@@ -6,7 +6,6 @@ import { obtenerJugadoresConfirmados } from "@/lib/data/salidas";
 import { GenerarSalidasForm } from "./generar-form";
 import { GruposGrid, type GrupoVista, type JugadorEnGrupoVista } from "./grupos-grid";
 import { PublicarButton } from "./publicar-button";
-import { CuadroManualButton } from "./cuadro-manual-button";
 import { HorariosPdfUploader } from "./horarios-pdf-uploader";
 import { ExportarSalidasButtons } from "./exportar-salidas-buttons";
 import { SalidasTabs } from "./salidas-tabs";
@@ -158,10 +157,6 @@ export default async function AdminSalidasPage({
           />
         }
       />
-
-      <div className="print:hidden">
-        <CuadroManualButton torneoId={id} hayCuadro={grupos.length > 0} />
-      </div>
 
       {salida ? (
         <div className="mt-6">

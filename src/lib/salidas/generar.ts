@@ -206,6 +206,12 @@ function asignarConsecutivo(
   });
 }
 
+/** Huecos de salida de un shotgun: un grupo por tee, dos en los doblados. */
+export function contarSlotsShotgun(config: { hoyosSalida: number[]; hoyosDoblados: number[] }): number {
+  const hoyos = new Set([...config.hoyosSalida, ...config.hoyosDoblados]);
+  return hoyos.size + new Set(config.hoyosDoblados).size;
+}
+
 /**
  * Reparte los grupos entre los hoyos de salida de un shotgun. Todos salen
  * a la hora indicada; en los hoyos doblados sale un segundo grupo 10
@@ -317,8 +323,14 @@ export function generarCuadroSalidas(params: {
   if (modoAsignacion === "manual") {
     // El admin arma los grupos a mano: generamos los "huecos" (hoyo/hora)
     // correctos según el modo, pero sin jugadores asignados todavía.
-    const tamanos = calcularTamanosGrupos(jugadores.length);
-    const vacios = tamanos.map(() => [] as JugadorParaSalida[]);
+    // A tiro: un grupo por cada tee elegido (y dos en los doblados), que es
+    // lo que el organizador ha marcado; consecutivo: los que hagan falta
+    // para los inscritos. En ambos casos se pueden añadir o quitar después.
+    const nGrupos =
+      modo === "consecutivo" || !params.configShotgun
+        ? calcularTamanosGrupos(jugadores.length).length
+        : contarSlotsShotgun(params.configShotgun);
+    const vacios = Array.from({ length: nGrupos }, () => [] as JugadorParaSalida[]);
     const metas =
       modo === "consecutivo"
         ? asignarConsecutivo(vacios, params.configConsecutivo!)
