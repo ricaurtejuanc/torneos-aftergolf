@@ -23,6 +23,7 @@ import {
   type OpcionCategoria,
 } from "@/lib/resultados/categorias";
 import type { FormatoPuntuacion, Resultado } from "@/types/database";
+import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
 
 export const metadata: Metadata = { title: "Resultados · Admin" };
 
@@ -104,9 +105,12 @@ export default async function AdminResultadosPage({
         <Link href="/admin/torneos" className="text-sm text-ajag-gris-500 hover:underline">
           ← Torneos
         </Link>
-        <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">
-          Resultados
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">
+            Resultados
+          </h1>
+          <VisualizarPantalla href={`/torneos/${torneo.slug}/clasificacion`} vistaPrevia />
+        </div>
       </div>
 
       <ClasificacionGeneralToggle

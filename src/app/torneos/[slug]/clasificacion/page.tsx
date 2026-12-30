@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { obtenerTorneoPorSlug } from "@/lib/data/torneos";
 import { formatearFecha } from "@/lib/format";
 import { CuadroDeHonor, hayCuadroDeHonor } from "@/components/torneos/cuadro-de-honor";
+import { AvisoVistaPrevia } from "@/components/torneos/aviso-vista-previa";
+import { getUsuarioAdmin } from "@/lib/auth";
 import {
   categoriaParaEditar,
   categoriasDeClasificacion,
@@ -29,12 +31,19 @@ export async function generateMetadata({
 
 export default async function ClasificacionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ vista_previa?: string }>;
 }) {
   const { slug } = await params;
+  const { vista_previa } = await searchParams;
   const torneo = await obtenerTorneoPorSlug(slug);
   if (!torneo) notFound();
+  // "Visualizar pantalla" desde el admin: enseña también lo que está en
+  // borrador (preview), solo a un admin del organizador.
+  const vistaPrevia = vista_previa === "1" && (await getUsuarioAdmin()) != null;
+  const estadosVisibles = vistaPrevia ? ["preview", "publicado"] : ["publicado"];
 
   const supabase = await createClient();
   const cuadroHonor = hayCuadroDeHonor(torneo) ? <CuadroDeHonor torneo={torneo} /> : null;
@@ -49,9 +58,9 @@ export default async function ClasificacionPage({
 
   const { data: documentosPublicados } = await supabase
     .from("resultados_pdf_uploads")
-    .select("storage_path, nombre_archivo, categoria, created_at")
+    .select("storage_path, nombre_archivo, categoria, created_at, estado")
     .eq("torneo_id", torneo.id)
-    .eq("estado", "publicado")
+    .in("estado", estadosVisibles as ("preview" | "publicado")[])
     .order("created_at", { ascending: false });
 
   // Una categoría solo puede enseñar un documento: si el admin subió varios
@@ -83,7 +92,7 @@ export default async function ClasificacionPage({
         .from("resultados")
         .select("*")
         .eq("torneo_id", torneo.id)
-        .eq("estado", "publicado")
+        .in("estado", estadosVisibles as ("preview" | "publicado")[])
         .eq("es_clasificacion_general", true)
         .order("posicion", { ascending: true, nullsFirst: false })
     : { data: null };
@@ -134,8 +143,13 @@ export default async function ClasificacionPage({
     general = <ClasificacionManual grupos={grupos} columnaPrincipal={columnaPrincipal} />;
   }
 
+  const hayBorrador =
+    (documentosPublicados ?? []).some((d) => d.estado !== "publicado") ||
+    (resultados ?? []).some((r) => r.estado !== "publicado");
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
+      {vistaPrevia ? <AvisoVistaPrevia publicado={!hayBorrador} /> : null}
       <Link href={hrefVolver} className="text-sm text-ajag-gris-500 hover:underline">
         ← {textoVolver}
       </Link>

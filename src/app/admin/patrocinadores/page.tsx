@@ -4,6 +4,7 @@ import Link from "next/link";
 import { listarPatrocinadores } from "@/lib/data/patrocinadores";
 import { EliminarPatrocinadorButton } from "./eliminar-button";
 import { MoverPatrocinadorBotones } from "./mover-botones";
+import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
 
 export const metadata: Metadata = { title: "Patrocinadores · Admin" };
 
@@ -16,12 +17,15 @@ export default async function AdminPatrocinadoresPage() {
         <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">
           Patrocinadores
         </h1>
+        <div className="flex flex-wrap items-center gap-2">
+        <VisualizarPantalla href="/patrocinadores" />
         <Link
           href="/admin/patrocinadores/nuevo"
           className="rounded-full bg-ajag-verde-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-ajag-verde-600"
         >
           + Nuevo patrocinador
         </Link>
+        </div>
       </div>
 
       <div className="mt-6 flex flex-col gap-3">
