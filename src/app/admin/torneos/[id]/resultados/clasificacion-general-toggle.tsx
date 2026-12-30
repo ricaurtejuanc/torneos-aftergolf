@@ -10,14 +10,19 @@ const claseBotonInactivo =
 
 export function ClasificacionGeneralToggle({
   hayDocumento,
+  hayTabla,
   documentoUploader,
   tablaManual,
 }: {
   hayDocumento: boolean;
+  /** Ya hay una clasificación guardada a mano: se abre directamente para editarla. */
+  hayTabla: boolean;
   documentoUploader: ReactNode;
   tablaManual: ReactNode;
 }) {
-  const [modo, setModo] = useState<"pdf" | "manual" | null>(hayDocumento ? "pdf" : null);
+  const [modo, setModo] = useState<"pdf" | "manual" | null>(
+    hayTabla ? "manual" : hayDocumento ? "pdf" : null,
+  );
 
   return (
     <div className="mb-6">

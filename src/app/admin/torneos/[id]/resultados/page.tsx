@@ -24,6 +24,7 @@ import {
 } from "@/lib/resultados/categorias";
 import type { FormatoPuntuacion, Resultado } from "@/types/database";
 import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
+import { claveLicencia } from "@/lib/salidas/generar";
 
 export const metadata: Metadata = { title: "Resultados · Admin" };
 
@@ -115,6 +116,7 @@ export default async function AdminResultadosPage({
 
       <ClasificacionGeneralToggle
         hayDocumento={documentosOrdenados.length > 0}
+        hayTabla={(resultados ?? []).length > 0}
         documentoUploader={
           <div className="flex flex-col gap-4">
             <DocumentoUploader
@@ -290,6 +292,29 @@ function TablaResultados({
         ),
       }),
     );
+    // Inscritos confirmados después de guardar la clasificación (o que no
+    // estaban): salen al final, sin resultado, para completarlos.
+    const yaEnTabla = new Set(resultados.map((r) => r.inscripcion_id).filter(Boolean));
+    const licenciasEnTabla = new Set(
+      resultados.map((r) => claveLicencia(r.licencia_federativa)).filter(Boolean),
+    );
+    for (const c of confirmados) {
+      if (yaEnTabla.has(c.inscripcionId)) continue;
+      if (c.licenciaFederativa && licenciasEnTabla.has(claveLicencia(c.licenciaFederativa))) continue;
+      filasIniciales.push(
+        filaVacia({
+          inscripcionId: c.inscripcionId,
+          nombreMostrado: c.nombreCompleto,
+          licenciaFederativa: c.licenciaFederativa ?? "",
+          handicap: c.handicap != null ? String(c.handicap) : "",
+          posicion: "",
+          puntos: "",
+          golpes: "",
+          estadoJuego: "",
+          categoria: asignarCategoria(c.handicap, c.sexo, categorias),
+        }),
+      );
+    }
   } else {
     const sugerencias =
       documentoFilasExtraidas.length > 0

@@ -300,6 +300,9 @@ export function ResultadosForm({
   // Viene del servidor: guardar o publicar revalida la página, así que tras
   // cada acción refleja el estado real.
   const estaPublicada = publicada;
+  const filasSinResultado = filas.filter(
+    (f) => !f.estadoJuego && !f.puntos.trim() && !f.golpes.trim() && !f.posicion.trim(),
+  ).length;
 
   return (
     <form className="card-ajag flex flex-col gap-5 p-5">
@@ -312,6 +315,29 @@ export function ResultadosForm({
           ? "Publicada: visible en la web. Puedes corregirla y publicar los cambios, o volver a borrador."
           : "Borrador: no visible en la web hasta que la publiques."}
       </p>
+      {estaPublicada ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ajag-oro-500 bg-ajag-oro-500/10 px-4 py-3 text-sm text-ajag-oro-700">
+          <span className="flex-1">
+            ¿Hay que corregir algo o falta algún jugador? Vuelve a borrador: la clasificación deja
+            de verse en la web y conservas la tabla tal cual para editarla.
+          </span>
+          <button
+            type="submit"
+            formAction={dispatchBorrador}
+            disabled={pendingBorrador || pendingPublicar}
+            className="rounded-full border border-ajag-oro-700 bg-white px-4 py-1.5 text-xs font-semibold text-ajag-oro-700 hover:bg-ajag-oro-500/20 disabled:opacity-60"
+          >
+            {pendingBorrador ? "Guardando..." : "Volver a borrador"}
+          </button>
+        </div>
+      ) : null}
+      {filasSinResultado > 0 ? (
+        <p className="text-sm text-ajag-gris-500">
+          {filasSinResultado === 1
+            ? "1 jugador todavía sin resultado: complétalo en la tabla."
+            : `${filasSinResultado} jugadores todavía sin resultado: complétalos en la tabla.`}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
