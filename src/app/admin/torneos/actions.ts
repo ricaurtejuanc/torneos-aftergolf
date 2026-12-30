@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAdmin } from "@/lib/auth";
 import { leerPremiosDesdeFormData, leerPremiosHoyoDesdeFormData } from "@/lib/premios";
+import { ESTADOS_TORNEO } from "@/lib/torneos/estado";
 import type {
   EstadoTorneo,
   FormatoPuntuacion,
@@ -165,6 +166,31 @@ export async function actualizarTorneo(
   }
   // Se vuelve al resumen de la ficha del torneo, no a la lista.
   redirect(`/admin/torneos/${torneoId}`);
+}
+
+/** Cambio rápido de estado desde la lista de torneos o la ficha. */
+export async function cambiarEstadoTorneo(
+  torneoId: string,
+  estado: EstadoTorneo,
+): Promise<{ error: string | null }> {
+  const admin = await getUsuarioAdmin();
+  if (!admin?.organizador_id) return { error: "No autorizado." };
+  if (!ESTADOS_TORNEO.includes(estado)) return { error: "Estado no válido." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("torneos")
+    .update({ estado })
+    .eq("id", torneoId)
+    .eq("organizador_id", admin.organizador_id)
+    .select("slug")
+    .maybeSingle();
+  if (error || !data) return { error: "No se pudo cambiar el estado." };
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/torneos");
+  revalidatePath(`/torneos/${data.slug}`);
+  return { error: null };
 }
 
 export async function eliminarTorneo(torneoId: string) {

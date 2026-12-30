@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Mis torneos · Admin" };
 const FILTROS = [
   { clave: "proximos", texto: "Próximos" },
   { clave: "borradores", texto: "Borradores" },
-  { clave: "jugados", texto: "Jugados" },
+  { clave: "jugados", texto: "Disputados" },
   { clave: "todos", texto: "Todos" },
 ] as const;
 type Filtro = (typeof FILTROS)[number]["clave"];
@@ -110,7 +110,7 @@ export default async function AdminTorneosPage({ searchParams }: PageProps<"/adm
             : filtro === "borradores"
               ? "No hay torneos en borrador."
               : filtro === "jugados"
-                ? "Todavía no hay torneos jugados."
+                ? "Todavía no hay torneos disputados."
                 : "Todavía no hay torneos creados."}{" "}
           <Link href="/admin/torneos/nuevo" className="font-semibold text-ajag-verde-700 underline">
             Crear torneo

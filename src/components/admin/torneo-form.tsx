@@ -16,6 +16,7 @@ import { TeesInput } from "./tees-input";
 import { CampoGolfInput } from "./campo-golf-input";
 import { PremiosEditor } from "./premios-editor";
 import { PremiosHoyoEditor } from "./premios-hoyo-editor";
+import { ESTADO_TORNEO, ESTADOS_TORNEO } from "@/lib/torneos/estado";
 import type { EstadoTorneoForm } from "@/app/admin/torneos/actions";
 import type {
   CategoriaExtra,
@@ -171,13 +172,7 @@ export function TorneoForm({
           id="estado"
           label="Estado"
           defaultValue={torneo?.estado ?? "borrador"}
-          options={[
-            { value: "borrador", label: "Borrador (oculto)" },
-            { value: "publicado", label: "Publicado" },
-            { value: "cerrado", label: "Completo" },
-            { value: "finalizado", label: "Finalizado" },
-            { value: "cancelado", label: "Cancelado" },
-          ]}
+          options={ESTADOS_TORNEO.map((e) => ({ value: e, label: ESTADO_TORNEO[e].texto }))}
         />
       )}
 
