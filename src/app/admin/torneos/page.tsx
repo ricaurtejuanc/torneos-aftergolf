@@ -8,6 +8,7 @@ import { economiaActiva } from "@/lib/data/configuracion";
 import { formatearFechaCorta, formatearPrecio } from "@/lib/format";
 import { construirMensajeWhatsapp, urlCompartirWhatsapp } from "@/lib/whatsapp";
 import { EliminarTorneoButton } from "./eliminar-button";
+import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
 
 export const metadata: Metadata = { title: "Torneos · Admin" };
 
@@ -98,6 +99,7 @@ export default async function AdminTorneosPage() {
                   Compartir
                 </a>
               ) : null}
+              <VisualizarPantalla href={`/torneos/${torneo.slug}`} />
               {conEconomia ? (
                 <Link href={`/admin/economia/${torneo.id}`} className={claseBoton}>
                   Economía

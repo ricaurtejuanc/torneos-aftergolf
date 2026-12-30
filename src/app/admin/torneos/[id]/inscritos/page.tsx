@@ -11,6 +11,7 @@ import { CancelarInscripcionButton } from "./cancelar-button";
 import { DarPlazaButton } from "./dar-plaza-button";
 import { InscribirManual } from "./inscribir-manual";
 import { EditarInscrito } from "./editar-inscrito";
+import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
 
 export const metadata: Metadata = { title: "Inscritos · Admin" };
 
@@ -59,7 +60,10 @@ export default async function AdminInscritosPage({
             {confirmados} confirmados · {inscritos.length} en total
           </p>
         </div>
-        <ExportarXlsButton torneoSlug={torneo.slug} inscritos={inscritos} />
+        <div className="flex flex-wrap items-center gap-2">
+          <VisualizarPantalla href={`/torneos/${torneo.slug}`} />
+          <ExportarXlsButton torneoSlug={torneo.slug} inscritos={inscritos} />
+        </div>
       </div>
 
       <InscribirManual

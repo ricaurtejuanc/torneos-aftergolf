@@ -6,6 +6,7 @@ import { TorneoForm } from "@/components/admin/torneo-form";
 import { listarCamposGolf } from "@/lib/data/campos-golf";
 import { obtenerCategoriasExtras } from "@/lib/data/configuracion";
 import { actualizarTorneo } from "../../actions";
+import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
 
 export const metadata: Metadata = { title: "Editar torneo · Admin" };
 
@@ -39,13 +40,7 @@ export default async function EditarTorneoPage({
         <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">
           Editar torneo
         </h1>
-        <Link
-          href={`/torneos/${torneo.slug}`}
-          target="_blank"
-          className="text-sm font-medium text-ajag-verde-700 hover:underline"
-        >
-          Ver página pública ↗
-        </Link>
+        <VisualizarPantalla href={`/torneos/${torneo.slug}`} />
       </div>
       <TorneoForm
         torneo={torneo}

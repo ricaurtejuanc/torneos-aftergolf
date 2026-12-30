@@ -306,6 +306,18 @@ per row, one disabled row silently shifts every subsequent row's values onto the
 player. This bit the results form once already; it's a live trap for any similar
 dynamic-table form in this codebase (e.g. the league classification admin panel).
 
+### "Visualizar pantalla" (preview of what players see)
+
+Every admin section that publishes something to players has a `VisualizarPantalla` button
+(`src/components/admin/visualizar-pantalla.tsx`) opening the public page in a new tab:
+torneos list/edit/inscritos → `/torneos/[slug]`, salidas → `/torneos/[slug]/salidas`,
+resultados → `/torneos/[slug]/clasificacion`, ligas → `/clasificaciones/[slug]`,
+patrocinadores → `/patrocinadores`, configuración → `/aviso-legal`. Add one to any new
+publishing section. With `vistaPrevia` it appends `?vista_previa=1`: the public salidas and
+clasificación pages then also show draft data (salida in `borrador`, resultados/PDFs in
+`preview`) **only** when `getUsuarioAdmin()` is set (RLS already limits drafts to that
+organizador's admins), under an `AvisoVistaPrevia` banner saying whether it's published yet.
+
 ### Legal, cookies, SEO & antispam
 
 - Legal pages (`/aviso-legal`, `/privacidad`, `/cookies`, `/terminos`) are tenant-aware via

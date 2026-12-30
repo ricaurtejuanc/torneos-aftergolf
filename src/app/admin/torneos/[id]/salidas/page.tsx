@@ -11,6 +11,7 @@ import { HorariosPdfUploader } from "./horarios-pdf-uploader";
 import { ExportarSalidasButtons } from "./exportar-salidas-buttons";
 import { SalidasTabs } from "./salidas-tabs";
 import type { Salida } from "@/types/database";
+import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
 
 export const metadata: Metadata = { title: "Salidas · Admin" };
 
@@ -147,6 +148,10 @@ export default async function AdminSalidasPage({
             Salidas
           </h1>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {salida || torneo.horarios_pdf_url ? (
+          <VisualizarPantalla href={`/torneos/${torneo.slug}/salidas`} vistaPrevia />
+        ) : null}
         {salida ? (
           <PublicarButton
             torneoId={id}
@@ -155,6 +160,7 @@ export default async function AdminSalidasPage({
             yaPublicadoAntes={salida.publicado_at != null}
           />
         ) : null}
+        </div>
       </div>
 
       <h1 className="mb-4 hidden font-display text-2xl font-semibold text-ajag-verde-900 print:block">

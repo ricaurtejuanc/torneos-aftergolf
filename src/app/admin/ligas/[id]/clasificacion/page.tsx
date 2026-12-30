@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ClasificacionLigaAdminForm } from "./clasificacion-liga-admin-form";
 import { filaVacia, type FilaClasificacion } from "./fila-clasificacion";
+import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
 
 export const metadata: Metadata = { title: "Clasificación de liga · Admin" };
 
@@ -59,9 +60,12 @@ export default async function ClasificacionLigaAdminPage({
       <Link href="/admin/ligas" className="mb-4 inline-block text-sm text-ajag-gris-500 hover:underline">
         ← Ligas y Pool
       </Link>
-      <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">
-        Clasificación — {liga.nombre}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">
+          Clasificación — {liga.nombre}
+        </h1>
+        <VisualizarPantalla href={`/clasificaciones/${liga.slug}`} />
+      </div>
       <p className="mt-2 max-w-2xl text-sm text-ajag-gris-500">
         Esta tabla se recalcula automáticamente desde los resultados publicados de los
         torneos de esta liga cada vez que se guardan o publican. Cualquier edición manual
