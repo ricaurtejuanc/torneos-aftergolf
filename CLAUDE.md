@@ -113,7 +113,11 @@ are meant to be shown), separate from the super-admin-only INSERT/UPDATE policie
   email within the organizador, never overwrite an account's data, respect the cupo unless
   forced, reactivate a cancelled inscription since `(torneo_id, jugador_id)` is unique).
   "Ya ha pagado" creates a confirmed `club` pedido; otherwise it stays pending like a web
-  signup. Keep both paths in sync. A guest with no real federated license
+  signup. Keep both paths in sync. The same page lets the organizer fix an entrant's data
+  (`editarInscrito`: name, contact email, licence, handicap, phone, sex) on the player row and
+  the inscription snapshot; a changed licence is carried to that player's other inscriptions
+  and results with the old one and to this tournament's "juego con" lists, and is refused if
+  another player of the organizador already has it. An account's login email is never touched. A guest with no real federated license
   can check "no tengo licencia federativa"; `generarLicenciaUnica` (`src/lib/data/jugadores.ts`)
   mints a unique `AJAG######` placeholder so `jugadores.licencia_federativa` (a partial
   unique index, `where licencia_federativa is not null`) still has a natural key for
