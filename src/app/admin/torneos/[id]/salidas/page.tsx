@@ -6,7 +6,7 @@ import { obtenerJugadoresConfirmados } from "@/lib/data/salidas";
 import { claveLicencia, detectarConflictos } from "@/lib/salidas/generar";
 import { GenerarSalidasForm } from "./generar-form";
 import { GruposGrid, type GrupoVista, type JugadorEnGrupoVista } from "./grupos-grid";
-import { PublicarButton } from "./publicar-button";
+import { EstadoSalidas, PublicarButton } from "./publicar-button";
 import { HorariosPdfUploader } from "./horarios-pdf-uploader";
 import { ExportarSalidasButtons } from "./exportar-salidas-buttons";
 import { SalidasTabs } from "./salidas-tabs";
@@ -152,17 +152,10 @@ export default async function AdminSalidasPage({
         {salida || torneo.horarios_pdf_url ? (
           <VisualizarPantalla href={`/torneos/${torneo.slug}/salidas`} vistaPrevia />
         ) : null}
-        {salida ? (
-          <span
-            className={`rounded-full px-3 py-1 text-xs font-medium ${
-              salida.estado === "publicado" ? "bg-ajag-verde-700 text-white" : "bg-ajag-gris-100 text-ajag-verde-900"
-            }`}
-          >
-            {salida.estado === "publicado" ? "Publicado" : "Borrador"}
-          </span>
-        ) : null}
         </div>
       </div>
+
+      {salida ? <EstadoSalidas torneoId={id} salidaId={salida.id} estado={salida.estado} /> : null}
 
       <h1 className="mb-4 hidden font-display text-2xl font-semibold text-ajag-verde-900 print:block">
         Salidas — {torneo.nombre}
