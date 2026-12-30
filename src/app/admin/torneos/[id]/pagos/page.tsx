@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerOrganizadorIdActual } from "@/lib/data/organizador";
@@ -36,14 +35,7 @@ export default async function AdminTorneoPagosPage({
 
   return (
     <div>
-      <div className="mb-6 flex items-center gap-4">
-        <Link href="/admin/pedidos" className="text-sm text-ajag-gris-500 hover:underline">
-          ← Todos los pagos
-        </Link>
-      </div>
-
-      <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">{torneo.nombre}</h1>
-      <p className="mt-1 text-sm text-ajag-gris-500">Pagos de inscripción</p>
+      <p className="text-sm text-ajag-gris-500">Pagos de inscripción de este torneo</p>
 
       {pedidosData.length === 0 ? (
         <p className="mt-6 text-sm text-ajag-gris-500">No hay pagos para este torneo.</p>

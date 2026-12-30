@@ -77,7 +77,7 @@ export async function crearMovimiento(
   if (error) return { ok: false, error: error.message };
 
   revalidatePath("/admin/economia");
-  if (torneoId) revalidatePath(`/admin/economia/${torneoId}`);
+  if (torneoId) revalidatePath(`/admin/torneos/${torneoId}`, "layout");
   return { ok: true, error: null };
 }
 
@@ -95,7 +95,7 @@ export async function eliminarMovimiento(movimientoId: string) {
   await supabase.from("movimientos_economicos").delete().eq("id", movimientoId);
 
   revalidatePath("/admin/economia");
-  if (movimiento?.torneo_id) revalidatePath(`/admin/economia/${movimiento.torneo_id}`);
+  if (movimiento?.torneo_id) revalidatePath(`/admin/torneos/${movimiento.torneo_id}`, "layout");
 }
 
 export async function actualizarMovimiento(
@@ -146,7 +146,7 @@ export async function actualizarMovimiento(
   if (error) return { ok: false, error: error.message };
 
   revalidatePath("/admin/economia");
-  if (previo?.torneo_id) revalidatePath(`/admin/economia/${previo.torneo_id}`);
+  if (previo?.torneo_id) revalidatePath(`/admin/torneos/${previo.torneo_id}`, "layout");
   return { ok: true, error: null };
 }
 

@@ -309,6 +309,22 @@ per row, one disabled row silently shifts every subsequent row's values onto the
 player. This bit the results form once already; it's a live trap for any similar
 dynamic-table form in this codebase (e.g. the league classification admin panel).
 
+### Admin panel layout
+
+The `/admin` menu (`src/components/admin/menu-admin.tsx`, groups built in `admin/layout.tsx`)
+has five groups — Inicio, Torneos (Mis torneos, Crear torneo, Ligas y Pool), Personas
+(Jugadores, Mensajes y consultas, Equipo organizador), Dinero (Pagos por confirmar, Pérdidas y
+ganancias) and Mi club (Datos, pagos y legal, Patrocinadores, Campos, Manual) — with pending
+counters from `contarPendientesAdmin` (`src/lib/data/avisos-admin.ts`). Each tournament has a
+**ficha** at `/admin/torneos/[id]`: `[id]/layout.tsx` renders the shared header (name, date,
+estado, Visualizar pantalla, Compartir) and the tabs (`pestanas-torneo.tsx`): Resumen
+(`[id]/page.tsx`, the five steps with their state), Cartel y datos (`editar`), Inscritos y pagos
+(`inscritos` + `pagos`, with sub-tabs), Horarios (`salidas`), Clasificación (`resultados`),
+Pérdidas y ganancias (`economia`, moved from `/admin/economia/[torneoId]`, which now
+redirects) and Compartir. Subpages must not repeat a page title or a "← Torneos" link — the
+layout already provides them. A new per-tournament section is a new tab, not a button in the
+tournaments list.
+
 ### "Visualizar pantalla" (preview of what players see)
 
 Every admin section that publishes something to players has a `VisualizarPantalla` button

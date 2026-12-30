@@ -11,10 +11,12 @@ export function VisualizarPantalla({
   href,
   vistaPrevia = false,
   className = "",
+  texto = "Visualizar pantalla",
 }: {
   href: string;
   vistaPrevia?: boolean;
   className?: string;
+  texto?: string;
 }) {
   const destino = vistaPrevia ? `${href}${href.includes("?") ? "&" : "?"}vista_previa=1` : href;
   return (
@@ -24,7 +26,7 @@ export function VisualizarPantalla({
       rel="noreferrer"
       className={`inline-flex items-center gap-1.5 rounded-full border border-ajag-verde-700 px-3 py-1.5 text-xs font-medium text-ajag-verde-700 transition hover:bg-ajag-verde-50 print:hidden ${className}`}
     >
-      <Eye size={14} /> Visualizar pantalla
+      <Eye size={14} /> {texto}
     </a>
   );
 }

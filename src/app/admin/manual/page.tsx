@@ -34,6 +34,18 @@ const secciones: Seccion[] = [
           jugador) y el panel <code>/admin</code> que estás leyendo ahora, donde gestionas todo
           lo de tu club.
         </p>
+        <p className={claseSubtitulo}>Cómo está organizado el panel</p>
+        <p className={claseParrafo}>
+          El menú tiene cinco grupos: <strong>Inicio</strong> (lo que necesita tu atención hoy y
+          los próximos torneos), <strong>Torneos</strong> (mis torneos, crear torneo, ligas y
+          pool), <strong>Personas</strong> (jugadores, mensajes y consultas, equipo organizador),{" "}
+          <strong>Dinero</strong> (pagos por confirmar y pérdidas y ganancias) y{" "}
+          <strong>Mi club</strong> (datos, pagos y legal, patrocinadores, campos y este manual).
+        </p>
+        <p className={`${claseParrafo} mt-2`}>
+          Al pulsar un torneo se abre su ficha, con toda su gestión en pestañas: Resumen, Cartel
+          y datos, Inscritos y pagos, Horarios, Clasificación, Pérdidas y ganancias y Compartir.
+        </p>
       </>
     ),
   },
@@ -43,7 +55,7 @@ const secciones: Seccion[] = [
     contenido: (
       <>
         <p className={claseParrafo}>
-          Desde <strong>Torneos</strong> creas y gestionas cada prueba. Un torneo recién creado
+          Desde <strong>Torneos → Mis torneos</strong> creas y gestionas cada prueba. Un torneo recién creado
           nace en <strong>Borrador</strong> (invisible en la web pública) hasta que lo pasas a
           <strong> Publicado</strong>.
         </p>

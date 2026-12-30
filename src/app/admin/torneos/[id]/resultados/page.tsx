@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -102,16 +101,8 @@ export default async function AdminResultadosPage({
 
   return (
     <div>
-      <div className="mb-6">
-        <Link href="/admin/torneos" className="text-sm text-ajag-gris-500 hover:underline">
-          ← Torneos
-        </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">
-            Resultados
-          </h1>
-          <VisualizarPantalla href={`/torneos/${torneo.slug}/clasificacion`} vistaPrevia />
-        </div>
+      <div className="mb-4 flex justify-end">
+        <VisualizarPantalla href={`/torneos/${torneo.slug}/clasificacion`} vistaPrevia texto="Visualizar clasificación" />
       </div>
 
       <ClasificacionGeneralToggle
