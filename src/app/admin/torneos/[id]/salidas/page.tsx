@@ -6,6 +6,7 @@ import { obtenerJugadoresConfirmados } from "@/lib/data/salidas";
 import { GenerarSalidasForm } from "./generar-form";
 import { GruposGrid, type GrupoVista, type JugadorEnGrupoVista } from "./grupos-grid";
 import { PublicarButton } from "./publicar-button";
+import { CuadroManualButton } from "./cuadro-manual-button";
 import { HorariosPdfUploader } from "./horarios-pdf-uploader";
 import { ExportarSalidasButtons } from "./exportar-salidas-buttons";
 import { SalidasTabs } from "./salidas-tabs";
@@ -158,23 +159,43 @@ export default async function AdminSalidasPage({
         }
       />
 
-      {salida && grupos.length > 0 ? (
+      <div className="print:hidden">
+        <CuadroManualButton torneoId={id} hayCuadro={grupos.length > 0} />
+      </div>
+
+      {salida ? (
         <div className="mt-6">
-          <ExportarSalidasButtons
-            torneoNombre={torneo.nombre}
-            torneoSlug={torneo.slug}
-            grupos={grupos}
-            jugadoresPorGrupo={jugadoresPorGrupo}
-          />
+          {grupos.length > 0 ? (
+            <ExportarSalidasButtons
+              torneoNombre={torneo.nombre}
+              torneoSlug={torneo.slug}
+              grupos={grupos}
+              jugadoresPorGrupo={jugadoresPorGrupo}
+            />
+          ) : null}
           <GruposGrid
             torneoId={id}
             grupos={grupos}
             jugadoresPorGrupo={jugadoresPorGrupo}
             sinAsignar={sinAsignar}
             nombresPorLicencia={nombresPorLicencia}
+            horaPorDefecto={horaSiguienteGrupo(grupos, torneo.hora_inicio)}
           />
         </div>
       ) : null}
     </div>
   );
+}
+
+/** Hora propuesta para un grupo nuevo: la del último grupo + 10 minutos, o la del torneo. */
+function horaSiguienteGrupo(grupos: GrupoVista[], horaTorneo: string | null): string | null {
+  const ultima = grupos
+    .map((g) => g.horaSalida?.slice(0, 5))
+    .filter((h): h is string => Boolean(h))
+    .sort()
+    .at(-1);
+  if (!ultima) return horaTorneo?.slice(0, 5) ?? null;
+  const [h, m] = ultima.split(":").map(Number);
+  const total = (h * 60 + m + 10) % (24 * 60);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
