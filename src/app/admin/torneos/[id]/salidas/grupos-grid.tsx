@@ -117,8 +117,14 @@ export function GruposGrid({
   // Junta en un mismo bloque a quienes se han pedido jugar juntos, para
   // poder asignarlos todos al mismo grupo de una vez en vez de uno a uno.
   const bloques = formarBloques(reparto.sinAsignar);
+  // Por nombre o por licencia, sin importar mayúsculas, tildes ni espacios.
+  const textoBusqueda = normalizarBusqueda(busqueda);
   const bloquesFiltrados = bloques.filter((bloque) =>
-    bloque.some((j) => j.nombre.toLowerCase().includes(busqueda.trim().toLowerCase())),
+    bloque.some(
+      (j) =>
+        normalizarBusqueda(j.nombre).includes(textoBusqueda) ||
+        normalizarBusqueda(j.licenciaFederativa ?? "").replace(/\s/g, "").includes(textoBusqueda.replace(/\s/g, "")),
+    ),
   );
 
   const conflictos = grupos
@@ -426,7 +432,7 @@ export function GruposGrid({
                 type="text"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
-                placeholder="Buscar jugador..."
+                placeholder="Buscar por nombre o licencia..."
                 className="w-full rounded-lg border border-ajag-gris-200 bg-white py-2 pl-9 pr-8 text-sm outline-none focus:border-ajag-verde-600"
               />
               {busqueda ? (
@@ -461,7 +467,10 @@ export function GruposGrid({
                       {bloque.map((j) => (
                         <li key={j.inscripcionId} className="flex items-center justify-between">
                           <span className="font-medium text-ajag-verde-900">{j.nombre}</span>
-                          <span className="text-xs text-ajag-gris-500">Hcp {j.handicap ?? "—"}</span>
+                          <span className="text-xs text-ajag-gris-500">
+                            Hcp {j.handicap ?? "—"}
+                            {j.licenciaFederativa ? ` · Lic. ${j.licenciaFederativa}` : ""}
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -485,6 +494,7 @@ export function GruposGrid({
                           <span className="font-medium text-ajag-verde-900">{j.nombre}</span>
                           <span className="ml-2 text-xs text-ajag-gris-500">
                             Hcp {j.handicap ?? "—"}
+                            {j.licenciaFederativa ? ` · Lic. ${j.licenciaFederativa}` : ""}
                             {j.juegaConLicencias.length > 0
                               ? ` · quiere jugar con: ${j.juegaConLicencias.map(nombreDeLicencia).join(", ")}`
                               : ""}
@@ -502,4 +512,12 @@ export function GruposGrid({
       </div>
     </div>
   );
+}
+
+function normalizarBusqueda(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
 }
