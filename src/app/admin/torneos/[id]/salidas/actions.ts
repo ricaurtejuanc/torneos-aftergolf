@@ -435,54 +435,6 @@ async function salidaDelTorneo(
   return data;
 }
 
-/**
- * Crea un cuadro vacío (sin grupos) para montarlo entero a mano: el
- * organizador añade cada grupo con su tee y su hora y arrastra a los
- * jugadores.
- */
-export async function crearCuadroManual(torneoId: string): Promise<EstadoEdicionGrupo> {
-  const admin = await getUsuarioAdmin();
-  if (!admin) return { ok: false, error: "No autorizado." };
-  const supabase = await createClient();
-
-  const { data: torneo } = await supabase
-    .from("torneos")
-    .select("modo_salida, hora_inicio")
-    .eq("id", torneoId)
-    .maybeSingle();
-  if (!torneo) return { ok: false, error: "Torneo no encontrado." };
-
-  const { data: salida, error } = await supabase
-    .from("salidas")
-    .upsert(
-      {
-        torneo_id: torneoId,
-        modo: torneo.modo_salida,
-        config: { hora_inicio: torneo.hora_inicio ?? null, manual: true },
-        modo_asignacion: "manual",
-        estado: "borrador",
-        generado_at: new Date().toISOString(),
-        created_by: admin.id,
-      },
-      { onConflict: "torneo_id" },
-    )
-    .select("id")
-    .single();
-  if (error || !salida) return { ok: false, error: error?.message ?? "No se pudo crear el cuadro." };
-
-  // Un primer grupo para empezar a arrastrar.
-  await supabase.from("grupos_salida").delete().eq("salida_id", salida.id);
-  await supabase.from("grupos_salida").insert({
-    salida_id: salida.id,
-    numero_grupo: 1,
-    hoyo_salida: 1,
-    hora_salida: torneo.hora_inicio ?? null,
-  });
-
-  revalidatePath(`/admin/torneos/${torneoId}/salidas`);
-  return { ok: true, error: null };
-}
-
 export async function anadirGrupoSalida(
   torneoId: string,
   hoyoValor: unknown,
