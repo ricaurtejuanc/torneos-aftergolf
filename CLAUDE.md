@@ -325,6 +325,12 @@ redirects) and Compartir. Subpages must not repeat a page title or a "← Torneo
 layout already provides them. A new per-tournament section is a new tab, not a button in the
 tournaments list.
 
+`TorneoForm` is a four-step wizard when creating (no `torneo` prop) and one long form when
+editing. Hidden steps stay mounted so every field reaches the `FormData`; a new field goes
+inside one of the `Seccion` blocks. It submits through `onSubmit` + `startTransition`, not
+`action={...}`, because React resets a form after its action, which wiped everything typed
+when the server returned an error.
+
 ### "Visualizar pantalla" (preview of what players see)
 
 Every admin section that publishes something to players has a `VisualizarPantalla` button
