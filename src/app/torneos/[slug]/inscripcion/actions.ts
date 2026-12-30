@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { claveLicencia } from "@/lib/salidas/generar";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { asegurarJugadorParaUsuario, generarLicenciaUnica } from "@/lib/data/jugadores";
@@ -45,7 +46,7 @@ export async function inscribirse(
   const sexo = sexoRaw === "masculino" || sexoRaw === "femenino" ? sexoRaw : null;
   const juegaConLicencias = formData
     .getAll("juega_con_licencia")
-    .map((v) => String(v).trim())
+    .map((v) => claveLicencia(String(v)))
     .filter(Boolean);
   const esSocioRaw = String(formData.get("es_socio") ?? "");
   const handicapRaw = String(formData.get("handicap") ?? "").trim().replace(",", ".");

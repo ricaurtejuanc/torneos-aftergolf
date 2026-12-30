@@ -21,7 +21,7 @@ import {
   eliminarGrupoSalida,
   ordenarGruposPorHora,
 } from "./actions";
-import { formarBloques } from "@/lib/salidas/generar";
+import { claveLicencia, formarBloques } from "@/lib/salidas/generar";
 
 export interface JugadorEnGrupoVista {
   inscripcionId: string;
@@ -111,7 +111,7 @@ export function GruposGrid({
   );
 
   function nombreDeLicencia(licencia: string): string {
-    return nombresPorLicencia[licencia] ?? licencia;
+    return nombresPorLicencia[claveLicencia(licencia)] ?? licencia;
   }
 
   // Junta en un mismo bloque a quienes se han pedido jugar juntos, para
@@ -185,7 +185,6 @@ export function GruposGrid({
 
   const selectorGrupo = (valorActual: string, ids: string[], textoVacio?: string) => (
     <select
-      disabled={pending}
       value={valorActual}
       onChange={(e) => mover(ids, e.target.value === "" ? null : e.target.value)}
       aria-label="Mover a grupo"
@@ -324,7 +323,7 @@ export function GruposGrid({
                 {jugadores.map((j) => (
                   <li
                     key={j.inscripcionId}
-                    draggable={!pending}
+                    draggable
                     onDragStart={(e) => alEmpezarArrastre(e, [j.inscripcionId])}
                     className={`cursor-grab rounded-lg border px-3 py-2 text-sm active:cursor-grabbing ${
                       j.conflictoJuegaCon
@@ -456,7 +455,7 @@ export function GruposGrid({
                 bloque.length > 1 ? (
                   <li
                     key={bloque.map((j) => j.inscripcionId).join("-")}
-                    draggable={!pending}
+                    draggable
                     onDragStart={(e) => alEmpezarArrastre(e, bloque.map((j) => j.inscripcionId))}
                     className="cursor-grab rounded-lg border border-ajag-oro-500 bg-ajag-oro-500/10 px-3 py-2 text-sm active:cursor-grabbing"
                   >
@@ -484,7 +483,7 @@ export function GruposGrid({
                   bloque.map((j) => (
                     <li
                       key={j.inscripcionId}
-                      draggable={!pending}
+                      draggable
                       onDragStart={(e) => alEmpezarArrastre(e, [j.inscripcionId])}
                       className="flex cursor-grab items-center justify-between gap-2 rounded-lg border border-ajag-gris-100 bg-white px-3 py-2 text-sm active:cursor-grabbing"
                     >

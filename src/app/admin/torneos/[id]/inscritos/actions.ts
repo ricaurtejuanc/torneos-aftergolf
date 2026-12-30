@@ -9,6 +9,8 @@ import { avisarInscripcionesCanceladas, limpiarNotaCancelacion } from "@/lib/dat
 import { createAdminClient } from "@/lib/supabase/admin";
 import { obtenerOrganizadorPorId } from "@/lib/data/organizador";
 import { inscribirManualmente, leerSexo } from "@/lib/data/inscripcion-manual";
+import { recalcularConflictosTorneo } from "@/lib/data/salidas";
+import { claveLicencia } from "@/lib/salidas/generar";
 
 // Marca la inscripción como cancelada (no la borra): el jugador avisó que
 // no puede ir. torneos_cupo excluye "cancelada" del recuento, así que la
@@ -171,7 +173,7 @@ export async function inscribirJugadoresManual(
         esSocio: fila.socio,
         juegaCon: fila.juegaCon
           .split(/[,;\s]+/)
-          .map((l) => l.trim())
+          .map(claveLicencia)
           .filter(Boolean)
           .slice(0, 3),
       },
@@ -346,17 +348,32 @@ export async function editarInscrito(
       .eq("jugador_id", jugadorId)
       .eq("licencia_federativa", licenciaAnterior);
 
-    // Quienes pidieron jugar con él en este torneo usando la licencia antigua.
+    // Quienes pidieron jugar con él en este torneo usando la licencia
+    // antigua (escrita en mayúsculas o minúsculas, con o sin espacios).
+    const anterior = claveLicencia(licenciaAnterior);
     const { data: piden } = await supabase
       .from("inscripciones")
       .select("id, juega_con_licencias")
       .eq("torneo_id", inscripcion.torneo_id)
-      .contains("juega_con_licencias", [licenciaAnterior]);
-    for (const fila of piden ?? []) {
-      const nuevas = [...new Set(fila.juega_con_licencias.map((l) => (l === licenciaAnterior ? licencia : l)))];
-      await supabase.from("inscripciones").update({ juega_con_licencias: nuevas }).eq("id", fila.id);
-    }
+      .not("juega_con_licencias", "eq", "{}");
+    await Promise.all(
+      (piden ?? [])
+        .filter((fila) => fila.juega_con_licencias.some((l) => claveLicencia(l) === anterior))
+        .map((fila) =>
+          supabase
+            .from("inscripciones")
+            .update({
+              juega_con_licencias: [
+                ...new Set(fila.juega_con_licencias.map((l) => (claveLicencia(l) === anterior ? licencia : l))),
+              ],
+            })
+            .eq("id", fila.id),
+        ),
+    );
   }
+
+  // Corregir una licencia puede resolver (o crear) un "jugar con".
+  await recalcularConflictosTorneo(inscripcion.torneo_id);
 
   revalidatePath(`/admin/torneos/${inscripcion.torneo_id}/inscritos`);
   revalidatePath(`/admin/torneos/${inscripcion.torneo_id}/salidas`);

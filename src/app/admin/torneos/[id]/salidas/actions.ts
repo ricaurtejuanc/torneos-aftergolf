@@ -3,13 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAdmin } from "@/lib/auth";
-import { obtenerJugadoresConfirmados } from "@/lib/data/salidas";
+import { obtenerJugadoresConfirmados, recalcularConflictosTorneo } from "@/lib/data/salidas";
 import {
   generarCuadroSalidas,
-  detectarConflictos,
   calcularTamanosGrupos,
   ordenarPorHandicap,
-  type JugadorParaSalida,
 } from "@/lib/salidas/generar";
 import type { ModoAsignacionSalida, ModoSalida } from "@/types/database";
 import { avisarParticipantes, type ResultadoAviso } from "@/lib/data/avisos";
@@ -146,66 +144,6 @@ export async function generarSalidas(
   return { ok: true, error: null };
 }
 
-interface GrupoSalidaConJugadoresRaw {
-  id: string;
-  grupo_salida_jugadores: {
-    id: string;
-    inscripcion_id: string;
-    inscripciones: {
-      licencia_federativa: string | null;
-      juega_con_licencias: string[];
-      handicap_snapshot: number | null;
-      jugador_id: string;
-      jugadores: { nombre: string; apellidos: string; handicap: number | null } | null;
-    } | null;
-  }[];
-}
-
-/** Recalcula los avisos de "juega con" para toda la salida tras un cambio manual. */
-async function recalcularConflictos(salidaId: string) {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("grupos_salida")
-    .select(
-      "id, grupo_salida_jugadores(id, inscripcion_id, inscripciones(licencia_federativa, juega_con_licencias, handicap_snapshot, jugador_id, jugadores(nombre, apellidos, handicap)))",
-    )
-    .eq("salida_id", salidaId);
-
-  if (!data) return;
-  const grupos = data as unknown as GrupoSalidaConJugadoresRaw[];
-
-  const gruposJugadores: JugadorParaSalida[][] = grupos.map((g) =>
-    (g.grupo_salida_jugadores ?? []).map((gj) => {
-      const insc = gj.inscripciones;
-      const jugador = insc?.jugadores;
-      return {
-        inscripcionId: gj.inscripcion_id,
-        jugadorId: insc?.jugador_id ?? "",
-        nombre: jugador ? `${jugador.nombre} ${jugador.apellidos}`.trim() : "Jugador",
-        handicap: insc?.handicap_snapshot ?? jugador?.handicap ?? null,
-        sexo: null,
-        licenciaFederativa: insc?.licencia_federativa ?? null,
-        juegaConLicencias: insc?.juega_con_licencias ?? [],
-      };
-    }),
-  );
-
-  const conflictos = detectarConflictos(gruposJugadores);
-
-  for (const grupo of grupos) {
-    for (const gj of grupo.grupo_salida_jugadores ?? []) {
-      const c = conflictos.get(gj.inscripcion_id);
-      await supabase
-        .from("grupo_salida_jugadores")
-        .update({
-          conflicto_juega_con: c?.conflicto ?? false,
-          conflicto_detalle: c?.detalle ?? null,
-        })
-        .eq("id", gj.id);
-    }
-  }
-}
-
 export type EstadoMoverJugador = { ok: boolean };
 
 export async function moverJugador(
@@ -227,12 +165,7 @@ export async function moverJugador(
     );
   }
 
-  const { data: salida } = await supabase
-    .from("salidas")
-    .select("id")
-    .eq("torneo_id", torneoId)
-    .maybeSingle();
-  if (salida) await recalcularConflictos(salida.id);
+  await recalcularConflictosTorneo(torneoId);
 
   revalidatePath(`/admin/torneos/${torneoId}/salidas`);
   return { ok: true };
@@ -267,12 +200,7 @@ export async function moverBloque(
     );
   }
 
-  const { data: salida } = await supabase
-    .from("salidas")
-    .select("id")
-    .eq("torneo_id", torneoId)
-    .maybeSingle();
-  if (salida) await recalcularConflictos(salida.id);
+  await recalcularConflictosTorneo(torneoId);
 
   revalidatePath(`/admin/torneos/${torneoId}/salidas`);
   return { ok: true };
@@ -345,7 +273,7 @@ export async function autocompletarPorHandicap(torneoId: string): Promise<Estado
     if (error) return { ok: false };
   }
 
-  await recalcularConflictos(salida.id);
+  await recalcularConflictosTorneo(torneoId);
   revalidatePath(`/admin/torneos/${torneoId}/salidas`);
   return { ok: true };
 }
@@ -518,7 +446,7 @@ export async function eliminarGrupoSalida(torneoId: string, grupoId: string): Pr
   if (error) return { ok: false, error: error.message };
 
   await renumerarGrupos(supabase, salida.id);
-  await recalcularConflictos(salida.id);
+  await recalcularConflictosTorneo(torneoId);
   revalidatePath(`/admin/torneos/${torneoId}/salidas`);
   return { ok: true, error: null };
 }
