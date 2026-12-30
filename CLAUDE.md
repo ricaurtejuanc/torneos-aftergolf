@@ -178,6 +178,12 @@ must manage its own transient UI state, not receive a setter from the server.
   **manual**, which creates the empty groups (one per chosen tee/doubled slot in shotgun,
   `contarSlotsShotgun`) for the organizer to drag players into. Per-player selects remain as
   the touch-screen fallback, since HTML5 drag and drop doesn't work on most phones.
+  Licences are always compared through `claveLicencia` (no spaces, uppercase) — players type
+  "cm11xx" for "CM11XX", and an exact comparison silently broke every "jugar con". The salidas
+  page computes the "jugar con" warnings live from current data (`detectarConflictos`, with
+  unassigned entrants as `sinGrupo`); the stored `conflicto_*` columns are refreshed by
+  `recalcularConflictosTorneo` (`src/lib/data/salidas.ts`), which only writes changed rows, in
+  parallel — rewriting every row sequentially made each drag take seconds and blocked the next.
 - `resultados/extraer-pdf.ts` — parses an uploaded results PDF/photo (`pdf-parse`) into
   candidate rows, fuzzy-matched against confirmed entrants
   (`src/lib/data/resultados.ts` → `emparejarConInscritos`) to prefill the manual results

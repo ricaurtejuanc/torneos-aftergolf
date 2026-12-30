@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { claveLicencia } from "@/lib/salidas/generar";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -137,7 +138,7 @@ export async function actualizarJuegaCon(
 
   const propia = inscripcion.licencia_federativa?.trim().toUpperCase();
   const licencias = [
-    ...new Set(licenciasEscritas.map((l) => l.trim()).filter((l) => l && l.toUpperCase() !== propia)),
+    ...new Set(licenciasEscritas.map(claveLicencia).filter((l) => l && l !== claveLicencia(propia))),
   ].slice(0, MAX_COMPANEROS);
 
   const { error } = await supabase
@@ -161,13 +162,13 @@ export async function actualizarJuegaCon(
       .select("licencia_federativa, jugadores(nombre, apellidos)")
       .eq("torneo_id", inscripcion.torneo_id)
       .neq("estado", "cancelada")
-      .in("licencia_federativa", licencias);
+      .not("licencia_federativa", "is", null);
     const nombrePorLicencia = new Map(
       ((inscritos ?? []) as unknown as {
         licencia_federativa: string | null;
         jugadores: { nombre: string; apellidos: string } | null;
       }[]).map((i) => [
-        i.licencia_federativa,
+        claveLicencia(i.licencia_federativa),
         i.jugadores ? `${i.jugadores.nombre} ${i.jugadores.apellidos}`.trim() : null,
       ]),
     );

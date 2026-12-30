@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerJugadoresConfirmados } from "@/lib/data/salidas";
+import { claveLicencia, detectarConflictos } from "@/lib/salidas/generar";
 import { GenerarSalidasForm } from "./generar-form";
 import { GruposGrid, type GrupoVista, type JugadorEnGrupoVista } from "./grupos-grid";
 import { PublicarButton } from "./publicar-button";
@@ -101,7 +102,25 @@ export default async function AdminSalidasPage({
 
   const nombresPorLicencia: Record<string, string> = {};
   for (const j of jugadoresConfirmados) {
-    if (j.licenciaFederativa) nombresPorLicencia[j.licenciaFederativa] = j.nombre;
+    if (j.licenciaFederativa) nombresPorLicencia[claveLicencia(j.licenciaFederativa)] = j.nombre;
+  }
+
+  // Los avisos de "jugar con" se calculan al mostrar, con los datos de
+  // ahora: si el organizador corrige una licencia, el aviso desaparece sin
+  // tener que volver a mover a nadie (los guardados podían quedar viejos).
+  const porInscripcion = new Map(jugadoresConfirmados.map((j) => [j.inscripcionId, j]));
+  const conflictos = detectarConflictos(
+    grupos.map((g) => (jugadoresPorGrupo[g.id] ?? []).flatMap((j) => porInscripcion.get(j.inscripcionId) ?? [])),
+    jugadoresConfirmados.filter((j) => !idsAsignados.has(j.inscripcionId)),
+  );
+  for (const lista of Object.values(jugadoresPorGrupo)) {
+    for (const j of lista) {
+      const base = porInscripcion.get(j.inscripcionId);
+      if (base) j.licenciaFederativa = base.licenciaFederativa;
+      const c = conflictos.get(j.inscripcionId);
+      j.conflictoJuegaCon = c?.conflicto ?? false;
+      j.conflictoDetalle = c?.detalle ?? null;
+    }
   }
 
   const sinAsignar: JugadorEnGrupoVista[] = jugadoresConfirmados

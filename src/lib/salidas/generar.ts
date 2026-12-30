@@ -62,12 +62,21 @@ export function ordenarPorHandicap(jugadores: JugadorParaSalida[]): JugadorParaS
  * trozos de 4 y el resto queda como conflicto para que el admin lo revise
  * (detectarConflictos), en vez de forzar un grupo imposible.
  */
+/**
+ * Clave para comparar licencias: sin espacios y en mayúsculas. Los
+ * jugadores escriben "cm11xx" o "CM11 XX" para referirse a "CM11XX"; sin
+ * esto, un "juego con" nunca encontraba al compañero.
+ */
+export function claveLicencia(licencia: string | null | undefined): string {
+  return (licencia ?? "").replace(/\s+/g, "").toUpperCase();
+}
+
 export function formarBloques<
   T extends { inscripcionId: string; licenciaFederativa: string | null; juegaConLicencias: string[] },
 >(jugadores: T[]): T[][] {
   const porLicencia = new Map<string, T>();
   for (const j of jugadores) {
-    if (j.licenciaFederativa) porLicencia.set(j.licenciaFederativa, j);
+    if (j.licenciaFederativa) porLicencia.set(claveLicencia(j.licenciaFederativa), j);
   }
 
   const padre = new Map<string, string>();
@@ -87,7 +96,7 @@ export function formarBloques<
 
   for (const j of jugadores) {
     for (const licencia of j.juegaConLicencias) {
-      const companero = porLicencia.get(licencia);
+      const companero = porLicencia.get(claveLicencia(licencia));
       if (!companero) continue;
       const ra = raiz(j.inscripcionId);
       const rb = raiz(companero.inscripcionId);
@@ -252,10 +261,11 @@ function asignarShotgun(
  * del agrupamiento. No decide nada por su cuenta: solo marca el conflicto
  * para que el admin lo revise y lo resuelva a mano.
  */
-export function detectarConflictos(grupos: JugadorParaSalida[][]): Map<
-  string,
-  { conflicto: boolean; detalle: string | null }
-> {
+export function detectarConflictos(
+  grupos: JugadorParaSalida[][],
+  /** Inscritos confirmados todavía sin grupo (para no decir "no encontrado"). */
+  sinGrupo: JugadorParaSalida[] = [],
+): Map<string, { conflicto: boolean; detalle: string | null }> {
   const resultado = new Map<string, { conflicto: boolean; detalle: string | null }>();
   const grupoPorLicencia = new Map<string, number>();
   const nombrePorLicencia = new Map<string, string>();
@@ -263,27 +273,38 @@ export function detectarConflictos(grupos: JugadorParaSalida[][]): Map<
   grupos.forEach((grupo, gi) => {
     for (const j of grupo) {
       if (j.licenciaFederativa) {
-        grupoPorLicencia.set(j.licenciaFederativa, gi);
-        nombrePorLicencia.set(j.licenciaFederativa, j.nombre);
+        grupoPorLicencia.set(claveLicencia(j.licenciaFederativa), gi);
+        nombrePorLicencia.set(claveLicencia(j.licenciaFederativa), j.nombre);
       }
     }
   });
+  for (const j of sinGrupo) {
+    if (j.licenciaFederativa) nombrePorLicencia.set(claveLicencia(j.licenciaFederativa), j.nombre);
+  }
 
   grupos.forEach((grupo, gi) => {
     for (const jugador of grupo) {
-      if (jugador.juegaConLicencias.length === 0) {
+      const propia = claveLicencia(jugador.licenciaFederativa);
+      const pedidas = [...new Set(jugador.juegaConLicencias.map(claveLicencia))].filter(
+        (l) => l && l !== propia,
+      );
+      if (pedidas.length === 0) {
         resultado.set(jugador.inscripcionId, { conflicto: false, detalle: null });
         continue;
       }
       const problemas: string[] = [];
-      for (const licencia of jugador.juegaConLicencias) {
+      for (const licencia of pedidas) {
         const grupoCompanero = grupoPorLicencia.get(licencia);
+        const nombreCompanero = nombrePorLicencia.get(licencia);
         if (grupoCompanero === undefined) {
-          problemas.push(`solicitó jugar con la licencia ${licencia}, no encontrada entre los inscritos confirmados`);
-        } else if (grupoCompanero !== gi) {
-          const nombreCompanero = nombrePorLicencia.get(licencia) ?? licencia;
           problemas.push(
-            `solicitó jugar con ${nombreCompanero} (licencia ${licencia}), pero quedó en el grupo ${grupoCompanero + 1}`,
+            nombreCompanero
+              ? `solicitó jugar con ${nombreCompanero} (licencia ${licencia}), que todavía no tiene grupo`
+              : `solicitó jugar con la licencia ${licencia}, no encontrada entre los inscritos confirmados`,
+          );
+        } else if (grupoCompanero !== gi) {
+          problemas.push(
+            `solicitó jugar con ${nombreCompanero ?? licencia} (licencia ${licencia}), pero quedó en el grupo ${grupoCompanero + 1}`,
           );
         }
       }
