@@ -325,6 +325,12 @@ redirects) and Compartir. Subpages must not repeat a page title or a "← Torneo
 layout already provides them. A new per-tournament section is a new tab, not a button in the
 tournaments list.
 
+A tournament's estado is changed in place with `EstadoRapido`
+(`src/components/admin/estado-rapido.tsx`, action `cambiarEstadoTorneo`) on each card and in the
+ficha header. Admin labels live in `src/lib/torneos/estado.ts`: Borrador, Abierto (`publicado`),
+Completo (`cerrado`), Disputado (`finalizado`), Cancelado. The card is not wrapped in a link
+(a `<select>` can't sit inside one): the link is an overlay and the selector sits above it.
+
 `TorneoForm` is a four-step wizard when creating (no `torneo` prop) and one long form when
 editing. Hidden steps stay mounted so every field reaches the `FormData`; a new field goes
 inside one of the `Seccion` blocks. It submits through `onSubmit` + `startTransition`, not

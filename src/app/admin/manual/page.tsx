@@ -60,6 +60,13 @@ const secciones: Seccion[] = [
           final eliges <strong>Guardar borrador</strong> (invisible en la web pública) o{" "}
           <strong>Publicar torneo</strong>.
         </p>
+        <p className={claseSubtitulo}>Estado del torneo</p>
+        <p className={claseParrafo}>
+          Se cambia al momento desde la tarjeta del torneo o desde la cabecera de su ficha:{" "}
+          <strong>Borrador</strong> (oculto), <strong>Abierto</strong> (admite inscripciones),{" "}
+          <strong>Completo</strong> (visible, sin más inscripciones), <strong>Disputado</strong>{" "}
+          (ya jugado) y <strong>Cancelado</strong>.
+        </p>
         <p className={claseSubtitulo}>Datos principales</p>
         <ul className={claseLista}>
           <li>Nombre, fecha, hora, campo/recorrido, cartel (imagen) y descripción.</li>

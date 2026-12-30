@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getUsuarioAdmin } from "@/lib/auth";
 import { economiaActiva } from "@/lib/data/configuracion";
 import { formatearFecha } from "@/lib/format";
-import { ESTADO_TORNEO } from "@/lib/torneos/estado";
+import { EstadoRapido } from "@/components/admin/estado-rapido";
 import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
 import { PestanasTorneo, SubpestanasInscritos, type PestanaTorneo } from "./pestanas-torneo";
 
@@ -35,7 +35,6 @@ export default async function FichaTorneoLayout({ children, params }: LayoutProp
   ]);
   if (!torneo) notFound();
   const conEconomia = admin?.organizador_id ? await economiaActiva(admin.organizador_id) : false;
-  const estado = ESTADO_TORNEO[torneo.estado];
 
   const pestanas: PestanaTorneo[] = [
     { segmento: "", label: "Resumen" },
@@ -57,12 +56,10 @@ export default async function FichaTorneoLayout({ children, params }: LayoutProp
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3 print:hidden">
         <div>
           <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">{torneo.nombre}</h1>
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ajag-gris-500">
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ajag-gris-500">
             {formatearFecha(torneo.fecha)} · {torneo.campo_golf}
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${estado.clase}`}>
-              {estado.texto}
-            </span>
-          </p>
+            <EstadoRapido torneoId={torneo.id} estado={torneo.estado} />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <VisualizarPantalla href={`/torneos/${torneo.slug}`} />
