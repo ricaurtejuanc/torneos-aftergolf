@@ -1,14 +1,19 @@
 import "server-only";
 import { headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/database";
+import type { Database, SexoJugador } from "@/types/database";
 import { obtenerOrganizadorPorId } from "@/lib/data/organizador";
 import { enviarEmailInscripcionConfirmada, enviarEmailPlazaLiberada } from "@/lib/email";
 
 export type EsperandoDetallado = {
   inscripcionId: string;
   nombreCompleto: string;
+  nombre: string;
+  apellidos: string;
+  tieneCuenta: boolean;
   email: string | null;
+  telefono: string | null;
+  sexo: SexoJugador | null;
   handicap: number | null;
   licenciaFederativa: string | null;
   esSocio: boolean;
@@ -24,7 +29,7 @@ export async function listarListaEspera(
   const { data } = await supabase
     .from("inscripciones")
     .select(
-      "id, licencia_federativa, handicap_snapshot, es_socio, precio_cents, created_at, jugadores(nombre, apellidos, email, handicap, licencia_federativa)",
+      "id, sexo, licencia_federativa, handicap_snapshot, es_socio, precio_cents, created_at, jugadores(user_id, nombre, apellidos, email, telefono, sexo, handicap, licencia_federativa)",
     )
     .eq("torneo_id", torneoId)
     .eq("estado", "en_lista_espera")
@@ -32,15 +37,19 @@ export async function listarListaEspera(
 
   type Fila = {
     id: string;
+    sexo: SexoJugador | null;
     licencia_federativa: string | null;
     handicap_snapshot: number | null;
     es_socio: boolean;
     precio_cents: number;
     created_at: string;
     jugadores: {
+      user_id: string | null;
       nombre: string;
       apellidos: string;
       email: string | null;
+      telefono: string | null;
+      sexo: SexoJugador | null;
       handicap: number | null;
       licencia_federativa: string | null;
     } | null;
@@ -49,7 +58,12 @@ export async function listarListaEspera(
   return ((data ?? []) as unknown as Fila[]).map((f) => ({
     inscripcionId: f.id,
     nombreCompleto: f.jugadores ? `${f.jugadores.nombre} ${f.jugadores.apellidos}`.trim() : "Jugador",
+    nombre: f.jugadores?.nombre ?? "",
+    apellidos: f.jugadores?.apellidos ?? "",
+    tieneCuenta: Boolean(f.jugadores?.user_id),
     email: f.jugadores?.email ?? null,
+    telefono: f.jugadores?.telefono ?? null,
+    sexo: f.sexo ?? f.jugadores?.sexo ?? null,
     handicap: f.handicap_snapshot ?? f.jugadores?.handicap ?? null,
     licenciaFederativa: f.licencia_federativa ?? f.jugadores?.licencia_federativa ?? null,
     esSocio: f.es_socio,

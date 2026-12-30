@@ -4,6 +4,10 @@ import type { EstadoInscripcion, EstadoPedidoPago, SexoJugador } from "@/types/d
 export type InscritoDetallado = {
   inscripcionId: string;
   nombreCompleto: string;
+  nombre: string;
+  apellidos: string;
+  /** El jugador tiene cuenta en la web (su email de acceso no cambia al editar). */
+  tieneCuenta: boolean;
   email: string | null;
   telefono: string | null;
   handicap: number | null;
@@ -28,6 +32,7 @@ interface InscripcionDetalladaRaw {
   created_at: string;
   pedidos_pago: { estado: EstadoPedidoPago } | null;
   jugadores: {
+    user_id: string | null;
     nombre: string;
     apellidos: string;
     email: string | null;
@@ -50,7 +55,7 @@ export async function listarInscritosDetallados(torneoId: string): Promise<Inscr
   const { data } = await supabase
     .from("inscripciones")
     .select(
-      "id, sexo, licencia_federativa, handicap_snapshot, es_socio, precio_cents, estado, created_at, pedidos_pago(estado), jugadores(nombre, apellidos, email, telefono, handicap, sexo, licencia_federativa)",
+      "id, sexo, licencia_federativa, handicap_snapshot, es_socio, precio_cents, estado, created_at, pedidos_pago(estado), jugadores(user_id, nombre, apellidos, email, telefono, handicap, sexo, licencia_federativa)",
     )
     .eq("torneo_id", torneoId)
     .not("estado", "in", "(carrito,en_lista_espera)")
@@ -63,6 +68,9 @@ export async function listarInscritosDetallados(torneoId: string): Promise<Inscr
     return {
       inscripcionId: insc.id,
       nombreCompleto: jugador ? `${jugador.nombre} ${jugador.apellidos}`.trim() : "Jugador",
+      nombre: jugador?.nombre ?? "",
+      apellidos: jugador?.apellidos ?? "",
+      tieneCuenta: Boolean(jugador?.user_id),
       email: jugador?.email ?? null,
       telefono: jugador?.telefono ?? null,
       handicap: insc.handicap_snapshot ?? jugador?.handicap ?? null,

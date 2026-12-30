@@ -208,3 +208,159 @@ export async function inscribirJugadoresManual(
     resultados,
   };
 }
+
+export interface DatosEdicionInscrito {
+  nombre: string;
+  apellidos: string;
+  email: string;
+  telefono: string;
+  licencia: string;
+  handicap: string;
+  sexo: string;
+}
+
+/** Licencia tal como se guarda: sin espacios y en mayúsculas. */
+function normalizarLicencia(valor: string): string {
+  return valor.replace(/\s+/g, "").toUpperCase();
+}
+
+/**
+ * Corrige los datos de un inscrito (un email mal escrito, una licencia mal
+ * puesta...). Cambia la ficha del jugador en este organizador y la foto de
+ * la inscripción. Si cambia la licencia, la arrastra a sus otras
+ * inscripciones y resultados que tenían la antigua, y a los "jugar con" de
+ * este torneo que la apuntaban, para no romper esos enlaces. No toca el
+ * email de acceso de quien tiene cuenta (eso es de Supabase Auth).
+ */
+export async function editarInscrito(
+  inscripcionId: string,
+  datos: DatosEdicionInscrito,
+): Promise<{ ok: boolean; error: string | null }> {
+  const usuarioAdmin = await getUsuarioAdmin();
+  if (!usuarioAdmin) return { ok: false, error: "No autorizado." };
+
+  const nombre = datos.nombre.trim();
+  const apellidos = datos.apellidos.trim();
+  const email = datos.email.trim().toLowerCase();
+  const telefono = datos.telefono.trim();
+  const licencia = normalizarLicencia(datos.licencia);
+  const handicapTexto = datos.handicap.trim().replace(",", ".");
+  const handicap = handicapTexto ? Number(handicapTexto) : null;
+  const sexo = datos.sexo ? leerSexo(datos.sexo) : null;
+
+  if (!nombre || !apellidos) return { ok: false, error: "Nombre y apellidos son obligatorios." };
+  if (nombre.length > 100 || apellidos.length > 150) return { ok: false, error: "Nombre o apellidos demasiado largos." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "El email no es válido." };
+  if (telefono.length > 30) return { ok: false, error: "El teléfono es demasiado largo." };
+  if (!licencia) return { ok: false, error: "La licencia es obligatoria." };
+  if (!/^[A-Z0-9-]{3,30}$/.test(licencia)) {
+    return { ok: false, error: "La licencia solo puede tener letras, números y guiones (de 3 a 30)." };
+  }
+  if (handicap != null && (Number.isNaN(handicap) || handicap < -10 || handicap > 54)) {
+    return { ok: false, error: "El hándicap debe ser un número entre -10 y 54." };
+  }
+  if (datos.sexo && !sexo) return { ok: false, error: "Sexo no válido." };
+
+  const supabase = await createClient();
+  const organizadorIdActual = await obtenerOrganizadorIdActual();
+
+  const { data: inscripcionRaw } = await supabase
+    .from("inscripciones")
+    .select("id, torneo_id, licencia_federativa, torneos(organizador_id, slug), jugadores(id, organizador_id, licencia_federativa)")
+    .eq("id", inscripcionId)
+    .maybeSingle();
+  const inscripcion = inscripcionRaw as unknown as {
+    id: string;
+    torneo_id: string;
+    licencia_federativa: string | null;
+    torneos: { organizador_id: string | null; slug: string } | null;
+    jugadores: { id: string; organizador_id: string | null; licencia_federativa: string | null } | null;
+  } | null;
+
+  const organizadorId = inscripcion?.torneos?.organizador_id ?? null;
+  if (
+    !inscripcion?.jugadores ||
+    !organizadorId ||
+    (organizadorIdActual && organizadorId !== organizadorIdActual) ||
+    inscripcion.jugadores.organizador_id !== organizadorId
+  ) {
+    return { ok: false, error: "No se ha encontrado la inscripción." };
+  }
+  const jugadorId = inscripcion.jugadores.id;
+  const licenciaAnterior = inscripcion.licencia_federativa ?? inscripcion.jugadores.licencia_federativa;
+
+  // La licencia identifica al jugador dentro del organizador: no puede ser
+  // la de otra ficha (sería otra persona, o la misma con dos fichas).
+  const { data: otro } = await supabase
+    .from("jugadores")
+    .select("id, nombre, apellidos")
+    .eq("organizador_id", organizadorId)
+    .ilike("licencia_federativa", licencia)
+    .neq("id", jugadorId)
+    .limit(1)
+    .maybeSingle();
+  if (otro) {
+    return {
+      ok: false,
+      error: `La licencia ${licencia} ya es de ${`${otro.nombre} ${otro.apellidos}`.trim()} en este club.`,
+    };
+  }
+
+  const { error: errorJugador } = await supabase
+    .from("jugadores")
+    .update({
+      nombre,
+      apellidos,
+      email: email || null,
+      telefono: telefono || null,
+      licencia_federativa: licencia,
+      handicap,
+      sexo,
+    })
+    .eq("id", jugadorId)
+    .eq("organizador_id", organizadorId);
+  if (errorJugador) {
+    console.error("editarInscrito (jugador):", errorJugador);
+    return { ok: false, error: "No se han podido guardar los datos del jugador." };
+  }
+
+  const { error: errorInscripcion } = await supabase
+    .from("inscripciones")
+    .update({ licencia_federativa: licencia, handicap_snapshot: handicap, sexo })
+    .eq("id", inscripcionId);
+  if (errorInscripcion) {
+    console.error("editarInscrito (inscripción):", errorInscripcion);
+    return { ok: false, error: "Se ha guardado el jugador, pero no la inscripción. Vuelve a intentarlo." };
+  }
+
+  if (licenciaAnterior && licenciaAnterior !== licencia) {
+    // Sus otras inscripciones y resultados con la licencia mal puesta.
+    await supabase
+      .from("inscripciones")
+      .update({ licencia_federativa: licencia })
+      .eq("jugador_id", jugadorId)
+      .eq("licencia_federativa", licenciaAnterior);
+    await supabase
+      .from("resultados")
+      .update({ licencia_federativa: licencia })
+      .eq("jugador_id", jugadorId)
+      .eq("licencia_federativa", licenciaAnterior);
+
+    // Quienes pidieron jugar con él en este torneo usando la licencia antigua.
+    const { data: piden } = await supabase
+      .from("inscripciones")
+      .select("id, juega_con_licencias")
+      .eq("torneo_id", inscripcion.torneo_id)
+      .contains("juega_con_licencias", [licenciaAnterior]);
+    for (const fila of piden ?? []) {
+      const nuevas = [...new Set(fila.juega_con_licencias.map((l) => (l === licenciaAnterior ? licencia : l)))];
+      await supabase.from("inscripciones").update({ juega_con_licencias: nuevas }).eq("id", fila.id);
+    }
+  }
+
+  revalidatePath(`/admin/torneos/${inscripcion.torneo_id}/inscritos`);
+  revalidatePath(`/admin/torneos/${inscripcion.torneo_id}/salidas`);
+  revalidatePath(`/admin/torneos/${inscripcion.torneo_id}/pagos`);
+  if (inscripcion.torneos?.slug) revalidatePath(`/torneos/${inscripcion.torneos.slug}`);
+  return { ok: true, error: null };
+}

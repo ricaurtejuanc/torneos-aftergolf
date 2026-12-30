@@ -10,6 +10,7 @@ import { ExportarXlsButton } from "./exportar-xls-button";
 import { CancelarInscripcionButton } from "./cancelar-button";
 import { DarPlazaButton } from "./dar-plaza-button";
 import { InscribirManual } from "./inscribir-manual";
+import { EditarInscrito } from "./editar-inscrito";
 
 export const metadata: Metadata = { title: "Inscritos · Admin" };
 
@@ -115,9 +116,12 @@ export default async function AdminInscritosPage({
                   </td>
                   <td className="px-4 py-3 text-ajag-gris-500">{i.email ?? "—"}</td>
                   <td className="px-4 py-3 text-right">
-                    {i.estado !== "cancelada" ? (
-                      <CancelarInscripcionButton inscripcionId={i.inscripcionId} />
-                    ) : null}
+                    <div className="flex flex-wrap justify-end gap-1">
+                      <EditarInscrito inscrito={i} />
+                      {i.estado !== "cancelada" ? (
+                        <CancelarInscripcionButton inscripcionId={i.inscripcionId} />
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -173,7 +177,10 @@ export default async function AdminInscritosPage({
                     </td>
                     <td className="px-4 py-3 text-ajag-gris-500">{e.email ?? "—"}</td>
                     <td className="px-4 py-3 text-right">
-                      <DarPlazaButton inscripcionId={e.inscripcionId} />
+                      <div className="flex flex-wrap justify-end gap-1">
+                        <EditarInscrito inscrito={e} />
+                        <DarPlazaButton inscripcionId={e.inscripcionId} />
+                      </div>
                     </td>
                   </tr>
                 ))}
