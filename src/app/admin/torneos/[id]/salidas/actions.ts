@@ -410,3 +410,214 @@ export async function actualizarHorariosPdf(
   if (torneo) revalidatePath(`/torneos/${torneo.slug}`);
   return { ok: true, error: null };
 }
+
+// ── Cuadro manual: el organizador decide cada grupo, su tee y su hora ──
+
+export type EstadoEdicionGrupo = { ok: boolean; error: string | null };
+
+function leerHoyo(valor: unknown): number | null {
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= 1 && n <= 18 ? n : null;
+}
+
+function leerHora(valor: unknown): string | null | "invalida" {
+  const t = String(valor ?? "").trim();
+  if (!t) return null;
+  return /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(t) ? t.slice(0, 5) : "invalida";
+}
+
+/** Salida del torneo, solo si el torneo es del organizador de este admin (RLS). */
+async function salidaDelTorneo(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  torneoId: string,
+) {
+  const { data } = await supabase.from("salidas").select("id").eq("torneo_id", torneoId).maybeSingle();
+  return data;
+}
+
+/**
+ * Crea un cuadro vacío (sin grupos) para montarlo entero a mano: el
+ * organizador añade cada grupo con su tee y su hora y arrastra a los
+ * jugadores.
+ */
+export async function crearCuadroManual(torneoId: string): Promise<EstadoEdicionGrupo> {
+  const admin = await getUsuarioAdmin();
+  if (!admin) return { ok: false, error: "No autorizado." };
+  const supabase = await createClient();
+
+  const { data: torneo } = await supabase
+    .from("torneos")
+    .select("modo_salida, hora_inicio")
+    .eq("id", torneoId)
+    .maybeSingle();
+  if (!torneo) return { ok: false, error: "Torneo no encontrado." };
+
+  const { data: salida, error } = await supabase
+    .from("salidas")
+    .upsert(
+      {
+        torneo_id: torneoId,
+        modo: torneo.modo_salida,
+        config: { hora_inicio: torneo.hora_inicio ?? null, manual: true },
+        modo_asignacion: "manual",
+        estado: "borrador",
+        generado_at: new Date().toISOString(),
+        created_by: admin.id,
+      },
+      { onConflict: "torneo_id" },
+    )
+    .select("id")
+    .single();
+  if (error || !salida) return { ok: false, error: error?.message ?? "No se pudo crear el cuadro." };
+
+  // Un primer grupo para empezar a arrastrar.
+  await supabase.from("grupos_salida").delete().eq("salida_id", salida.id);
+  await supabase.from("grupos_salida").insert({
+    salida_id: salida.id,
+    numero_grupo: 1,
+    hoyo_salida: 1,
+    hora_salida: torneo.hora_inicio ?? null,
+  });
+
+  revalidatePath(`/admin/torneos/${torneoId}/salidas`);
+  return { ok: true, error: null };
+}
+
+export async function anadirGrupoSalida(
+  torneoId: string,
+  hoyoValor: unknown,
+  horaValor: unknown,
+): Promise<EstadoEdicionGrupo> {
+  const admin = await getUsuarioAdmin();
+  if (!admin) return { ok: false, error: "No autorizado." };
+  const hoyo = leerHoyo(hoyoValor);
+  const hora = leerHora(horaValor);
+  if (hoyo == null) return { ok: false, error: "Elige un tee de salida (hoyo 1 a 18)." };
+  if (hora === "invalida") return { ok: false, error: "La hora no es válida." };
+
+  const supabase = await createClient();
+  const salida = await salidaDelTorneo(supabase, torneoId);
+  if (!salida) return { ok: false, error: "Primero crea el cuadro de salidas." };
+
+  const { data: ultimo } = await supabase
+    .from("grupos_salida")
+    .select("numero_grupo")
+    .eq("salida_id", salida.id)
+    .order("numero_grupo", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { error } = await supabase.from("grupos_salida").insert({
+    salida_id: salida.id,
+    numero_grupo: (ultimo?.numero_grupo ?? 0) + 1,
+    hoyo_salida: hoyo,
+    hora_salida: hora,
+  });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath(`/admin/torneos/${torneoId}/salidas`);
+  return { ok: true, error: null };
+}
+
+export async function actualizarGrupoSalida(
+  torneoId: string,
+  grupoId: string,
+  hoyoValor: unknown,
+  horaValor: unknown,
+): Promise<EstadoEdicionGrupo> {
+  const admin = await getUsuarioAdmin();
+  if (!admin) return { ok: false, error: "No autorizado." };
+  const hoyo = leerHoyo(hoyoValor);
+  const hora = leerHora(horaValor);
+  if (hoyo == null) return { ok: false, error: "Elige un tee de salida (hoyo 1 a 18)." };
+  if (hora === "invalida") return { ok: false, error: "La hora no es válida." };
+
+  const supabase = await createClient();
+  const salida = await salidaDelTorneo(supabase, torneoId);
+  if (!salida) return { ok: false, error: "No hay cuadro de salidas." };
+
+  const { error } = await supabase
+    .from("grupos_salida")
+    .update({ hoyo_salida: hoyo, hora_salida: hora })
+    .eq("id", grupoId)
+    .eq("salida_id", salida.id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath(`/admin/torneos/${torneoId}/salidas`);
+  return { ok: true, error: null };
+}
+
+/**
+ * Elimina un grupo: sus jugadores vuelven a "Sin asignar" (se borran en
+ * cascada sus filas de grupo_salida_jugadores) y el resto de grupos se
+ * renumera para que no queden huecos.
+ */
+export async function eliminarGrupoSalida(torneoId: string, grupoId: string): Promise<EstadoEdicionGrupo> {
+  const admin = await getUsuarioAdmin();
+  if (!admin) return { ok: false, error: "No autorizado." };
+  const supabase = await createClient();
+  const salida = await salidaDelTorneo(supabase, torneoId);
+  if (!salida) return { ok: false, error: "No hay cuadro de salidas." };
+
+  const { error } = await supabase
+    .from("grupos_salida")
+    .delete()
+    .eq("id", grupoId)
+    .eq("salida_id", salida.id);
+  if (error) return { ok: false, error: error.message };
+
+  await renumerarGrupos(supabase, salida.id);
+  await recalcularConflictos(salida.id);
+  revalidatePath(`/admin/torneos/${torneoId}/salidas`);
+  return { ok: true, error: null };
+}
+
+/**
+ * Renumera los grupos 1..n. En dos pasadas (primero a negativos) porque
+ * (salida_id, numero_grupo) es único y un cambio directo chocaría.
+ */
+async function renumerarGrupos(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  salidaId: string,
+  orden?: string[],
+) {
+  const { data: grupos } = await supabase
+    .from("grupos_salida")
+    .select("id, numero_grupo")
+    .eq("salida_id", salidaId)
+    .order("numero_grupo", { ascending: true });
+  const lista = (grupos ?? []).slice();
+  if (orden) lista.sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id));
+  if (lista.every((g, i) => g.numero_grupo === i + 1)) return;
+  for (const [i, g] of lista.entries()) {
+    await supabase.from("grupos_salida").update({ numero_grupo: -(i + 1) }).eq("id", g.id);
+  }
+  for (const [i, g] of lista.entries()) {
+    await supabase.from("grupos_salida").update({ numero_grupo: i + 1 }).eq("id", g.id);
+  }
+}
+
+/** Renumera los grupos por hora y, a igual hora, por tee de salida. */
+export async function ordenarGruposPorHora(torneoId: string): Promise<EstadoEdicionGrupo> {
+  const admin = await getUsuarioAdmin();
+  if (!admin) return { ok: false, error: "No autorizado." };
+  const supabase = await createClient();
+  const salida = await salidaDelTorneo(supabase, torneoId);
+  if (!salida) return { ok: false, error: "No hay cuadro de salidas." };
+
+  const { data: grupos } = await supabase
+    .from("grupos_salida")
+    .select("id, numero_grupo, hoyo_salida, hora_salida")
+    .eq("salida_id", salida.id);
+  const orden = (grupos ?? [])
+    .slice()
+    .sort(
+      (a, b) =>
+        (a.hora_salida ?? "99").localeCompare(b.hora_salida ?? "99") ||
+        a.hoyo_salida - b.hoyo_salida ||
+        a.numero_grupo - b.numero_grupo,
+    )
+    .map((g) => g.id);
+  await renumerarGrupos(supabase, salida.id, orden);
+  revalidatePath(`/admin/torneos/${torneoId}/salidas`);
+  return { ok: true, error: null };
+}
