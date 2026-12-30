@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { listarInscritosDetallados } from "@/lib/data/inscripciones";
@@ -11,7 +10,6 @@ import { CancelarInscripcionButton } from "./cancelar-button";
 import { DarPlazaButton } from "./dar-plaza-button";
 import { InscribirManual } from "./inscribir-manual";
 import { EditarInscrito } from "./editar-inscrito";
-import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
 
 export const metadata: Metadata = { title: "Inscritos · Admin" };
 
@@ -52,16 +50,11 @@ export default async function AdminInscritosPage({
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link href="/admin/torneos" className="text-sm text-ajag-gris-500 hover:underline">
-            ← Torneos
-          </Link>
-          <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">Inscritos</h1>
-          <p className="mt-0.5 text-sm text-ajag-gris-500">
+          <p className="text-sm text-ajag-gris-500">
             {confirmados} confirmados · {inscritos.length} en total
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <VisualizarPantalla href={`/torneos/${torneo.slug}`} />
           <ExportarXlsButton torneoSlug={torneo.slug} inscritos={inscritos} />
         </div>
       </div>

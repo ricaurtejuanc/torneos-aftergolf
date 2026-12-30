@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerJugadoresConfirmados } from "@/lib/data/salidas";
@@ -139,21 +138,11 @@ export default async function AdminSalidasPage({
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between print:hidden">
-        <div>
-          <Link href="/admin/torneos" className="text-sm text-ajag-gris-500 hover:underline">
-            ← Torneos
-          </Link>
-          <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">
-            Salidas
-          </h1>
+      {salida || torneo.horarios_pdf_url ? (
+        <div className="mb-4 flex justify-end print:hidden">
+          <VisualizarPantalla href={`/torneos/${torneo.slug}/salidas`} vistaPrevia texto="Visualizar horarios" />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-        {salida || torneo.horarios_pdf_url ? (
-          <VisualizarPantalla href={`/torneos/${torneo.slug}/salidas`} vistaPrevia />
-        ) : null}
-        </div>
-      </div>
+      ) : null}
 
       {salida ? <EstadoSalidas torneoId={id} salidaId={salida.id} estado={salida.estado} /> : null}
 

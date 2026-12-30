@@ -152,13 +152,14 @@ export async function actualizarTorneo(
   await guardarCampoGolfSiNuevo(supabase, campos.campo_golf, campos.recorrido);
 
   revalidatePath("/admin/torneos");
-  revalidatePath(`/admin/torneos/${torneoId}/editar`);
+  revalidatePath(`/admin/torneos/${torneoId}`, "layout");
   revalidatePath("/torneos");
   if (data) {
     revalidatePath(`/torneos/${data.slug}`);
     revalidatePath(`/torneos/${data.slug}/clasificacion`);
   }
-  redirect("/admin/torneos");
+  // Se vuelve al resumen de la ficha del torneo, no a la lista.
+  redirect(`/admin/torneos/${torneoId}`);
 }
 
 export async function eliminarTorneo(torneoId: string) {
@@ -170,4 +171,6 @@ export async function eliminarTorneo(torneoId: string) {
 
   revalidatePath("/admin/torneos");
   revalidatePath("/torneos");
+  // Se puede borrar desde la ficha del torneo, que deja de existir.
+  redirect("/admin/torneos");
 }

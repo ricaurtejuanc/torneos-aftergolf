@@ -99,7 +99,7 @@ export default async function AdminEconomiaPage({
                   </td>
                   <td className="px-4 py-3">
                     <Link
-                      href={`/admin/economia/${t.torneoId}`}
+                      href={`/admin/torneos/${t.torneoId}/economia`}
                       className="font-medium text-ajag-verde-900 hover:underline"
                     >
                       {t.nombre}

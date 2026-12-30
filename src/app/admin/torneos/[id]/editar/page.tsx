@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { TorneoForm } from "@/components/admin/torneo-form";
 import { listarCamposGolf } from "@/lib/data/campos-golf";
 import { obtenerCategoriasExtras } from "@/lib/data/configuracion";
 import { actualizarTorneo } from "../../actions";
-import { VisualizarPantalla } from "@/components/admin/visualizar-pantalla";
+import { EliminarTorneoButton } from "../../eliminar-button";
 
 export const metadata: Metadata = { title: "Editar torneo · Admin" };
 
@@ -31,17 +30,6 @@ export default async function EditarTorneoPage({
 
   return (
     <div className="max-w-2xl">
-      <div className="mb-6">
-        <Link href="/admin/torneos" className="text-sm text-ajag-gris-500 hover:underline">
-          ← Torneos
-        </Link>
-      </div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="font-display text-2xl font-semibold text-ajag-verde-900">
-          Editar torneo
-        </h1>
-        <VisualizarPantalla href={`/torneos/${torneo.slug}`} />
-      </div>
       <TorneoForm
         torneo={torneo}
         ligas={ligas ?? []}
@@ -50,6 +38,12 @@ export default async function EditarTorneoPage({
         action={accionConId}
         textoBoton="Guardar cambios"
       />
+      <div className="mt-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ajag-rojo-600/30 p-4">
+        <p className="text-sm text-ajag-gris-500">
+          Eliminar el torneo borra también sus inscripciones, horarios y clasificación.
+        </p>
+        <EliminarTorneoButton torneoId={torneo.id} />
+      </div>
     </div>
   );
 }
