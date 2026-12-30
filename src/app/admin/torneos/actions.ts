@@ -104,16 +104,21 @@ export async function crearTorneo(
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("torneos")
-    .insert({
-      ...campos,
-      slug: slugify(campos.nombre),
-      created_by: admin.id,
-      organizador_id: admin.organizador_id,
-    })
-    .select("id")
-    .single();
+  // La dirección pública (slug) es única en toda la plataforma: un torneo que
+  // se repite cada año ("Memorial") toma el año y, si hace falta, un número.
+  const base = slugify(campos.nombre) || "torneo";
+  const conAnio = `${base}-${campos.fecha.slice(0, 4)}`;
+  const candidatos = [base, conAnio, ...[2, 3, 4, 5].map((n) => `${conAnio}-${n}`)];
+  const insertar = (slug: string) =>
+    supabase
+      .from("torneos")
+      .insert({ ...campos, slug, created_by: admin.id, organizador_id: admin.organizador_id! })
+      .select("id")
+      .single();
+  let { data, error } = await insertar(candidatos[0]);
+  for (let i = 1; error?.code === "23505" && i < candidatos.length; i++) {
+    ({ data, error } = await insertar(candidatos[i]));
+  }
 
   if (error || !data) return { ok: false, error: error?.message ?? "Error al crear el torneo." };
 
@@ -121,7 +126,7 @@ export async function crearTorneo(
 
   revalidatePath("/admin/torneos");
   revalidatePath("/torneos");
-  redirect(`/admin/torneos/${data.id}/editar`);
+  redirect(`/admin/torneos/${data.id}`);
 }
 
 export async function actualizarTorneo(

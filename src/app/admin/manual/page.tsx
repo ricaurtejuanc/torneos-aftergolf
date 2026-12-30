@@ -55,9 +55,10 @@ const secciones: Seccion[] = [
     contenido: (
       <>
         <p className={claseParrafo}>
-          Desde <strong>Torneos → Mis torneos</strong> creas y gestionas cada prueba. Un torneo recién creado
-          nace en <strong>Borrador</strong> (invisible en la web pública) hasta que lo pasas a
-          <strong> Publicado</strong>.
+          Desde <strong>Torneos → Mis torneos</strong> creas y gestionas cada prueba. Crear un torneo son cuatro
+          pasos (datos básicos, formato de juego, precio e inscripción, premios y cartel); al
+          final eliges <strong>Guardar borrador</strong> (invisible en la web pública) o{" "}
+          <strong>Publicar torneo</strong>.
         </p>
         <p className={claseSubtitulo}>Datos principales</p>
         <ul className={claseLista}>
